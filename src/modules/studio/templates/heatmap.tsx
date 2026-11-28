@@ -1,6 +1,12 @@
 import type { HeatmapData } from '@lib/studio/types';
 import { fetchHeatmap } from '../api';
-import { AccentText, CardFrame, Grain, Wordmark } from '../components/Card';
+import {
+  AccentText,
+  Backdrop,
+  CardFrame,
+  Grain,
+  Wordmark,
+} from '../components/Card';
 import { Poster } from '../components/Poster';
 import {
   bandRangeLabel,
@@ -13,6 +19,7 @@ import {
   type HeatmapPart,
   type Pick as EpisodePick,
 } from '../heatmap';
+import { getSkin, styleField, type CardStyleId, type Skin } from '../styles';
 import { slugify } from '../text';
 import {
   colors,
@@ -24,6 +31,7 @@ import {
 import type { PickedTitle, TemplateDef } from '../types';
 
 type Input = {
+  style: CardStyleId;
   show: PickedTitle | null;
   headline: string;
   minVotes: number;
@@ -33,11 +41,25 @@ type Input = {
 
 type Data = HeatmapData;
 
+/** The styles the heatmap offers: the loud washes would fight the cells. */
+const HEATMAP_STYLES: CardStyleId[] = ['classic', 'aurora', 'glass', 'plus'];
+
 const LABEL_COLUMN = 56;
 const GAP = 10;
 /** Height the legend and its gap take; the grid gets it when the legend is hidden. */
 const LEGEND_SPACE = 56;
 const EXTREME_ROW_HEIGHT = 40;
+/**
+ * Icon glass puts the grid on a dark glass panel, so the purple cells do not
+ * melt into the purple wash. `solid` is the panel over the wash, for rings.
+ */
+const GLASS_GRID_PANEL = {
+  fill: 'rgba(14, 10, 22, 0.55)',
+  border: 'rgba(255, 255, 255, 0.14)',
+  solid: '#1E1538',
+  /** Padding and border height the panel adds; the grid gives it up. */
+  spaceY: 2 * 18 + 2 * 2,
+};
 /** The best and worst rows make the header taller; the grid gives up that height. */
 const GRID_AREA = { width: 952 - LABEL_COLUMN - GAP, height: 800 };
 
@@ -61,10 +83,12 @@ function ExtremeRow({
   label,
   pick,
   palette,
+  skin,
 }: {
   label: string;
   pick: EpisodePick;
   palette: HeatmapPalette;
+  skin: Skin;
 }) {
   const cell = cellColours(pick.vote, palette);
 
@@ -87,7 +111,7 @@ function ExtremeRow({
           background: cell.fill,
           color: cell.text,
           // The same ring as the cell in the grid, so the two read as one.
-          boxShadow: `0 0 0 3px ${colors.ground}, 0 0 0 6px ${colors.text}`,
+          boxShadow: `0 0 0 3px ${skin.ground}, 0 0 0 6px ${skin.text}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -107,7 +131,7 @@ function ExtremeRow({
           fontWeight: 700,
           letterSpacing: '0.14em',
           textTransform: 'uppercase',
-          color: colors.textTertiary,
+          color: skin.textTertiary,
         }}
       >
         {label}
@@ -119,7 +143,7 @@ function ExtremeRow({
           fontFamily: fonts.display,
           fontWeight: 600,
           fontSize: 28,
-          color: colors.text,
+          color: skin.text,
           fontVariantNumeric: 'tabular-nums',
         }}
       >
@@ -130,7 +154,7 @@ function ExtremeRow({
           style={{
             minWidth: 0,
             fontSize: 26,
-            color: colors.textSecondary,
+            color: skin.textSecondary,
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -158,14 +182,15 @@ function HeatmapCard({
 }) {
   const extremes = bestAndWorst(data.seasons, input.minVotes);
   const rows = part.episodeTo - part.episodeFrom + 1;
-  const layout = cellLayout(
-    part.seasons.length,
-    rows,
-    input.legend === 'show'
-      ? GRID_AREA
-      : { ...GRID_AREA, height: GRID_AREA.height + LEGEND_SPACE },
-    GAP,
-  );
+  const gridPanel = input.style === 'glass' ? GLASS_GRID_PANEL : null;
+  const area = {
+    ...GRID_AREA,
+    height:
+      GRID_AREA.height +
+      (input.legend === 'show' ? 0 : LEGEND_SPACE) -
+      (gridPanel ? GLASS_GRID_PANEL.spaceY : 0),
+  };
+  const layout = cellLayout(part.seasons.length, rows, area, GAP);
   const years = yearsLabel(data.show);
   const scale = paletteScale(input.palette);
   const seasonRange =
@@ -184,11 +209,16 @@ function HeatmapCard({
     { length: rows },
     (_, index) => part.episodeFrom + index,
   );
+  const skin = getSkin(input.style);
+  const isClassic = skin.id === 'classic';
+  const legendText = isClassic ? '#D7CDE6' : skin.textSecondary;
+  // The highlight ring needs a solid gap colour; on a panel it is the panel's.
+  const ringGap = gridPanel ? gridPanel.solid : skin.ground;
 
   return (
     <CardFrame
-      background={colors.ground}
-      color={colors.text}
+      background={skin.ground}
+      color={skin.text}
       style={{
         padding: '60px 64px 48px',
         display: 'flex',
@@ -196,7 +226,11 @@ function HeatmapCard({
         gap: 28,
       }}
     >
-      <Grain opacity={0.12} blend="overlay" />
+      {isClassic ? (
+        <Grain opacity={0.12} blend="overlay" />
+      ) : (
+        <Backdrop skin={skin} />
+      )}
       <div
         style={{
           position: 'relative',
@@ -227,7 +261,7 @@ function HeatmapCard({
               fontWeight: 600,
               letterSpacing: '0.16em',
               textTransform: 'uppercase',
-              color: colors.textTertiary,
+              color: isClassic ? colors.textTertiary : skin.textSecondary,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -244,7 +278,7 @@ function HeatmapCard({
               letterSpacing: '-0.02em',
             }}
           >
-            <AccentText text={input.headline} />
+            <AccentText text={input.headline} accentColor={skin.accent} />
           </div>
           {extremes && (
             <div
@@ -259,11 +293,13 @@ function HeatmapCard({
                 label="Best"
                 pick={extremes.best}
                 palette={input.palette}
+                skin={skin}
               />
               <ExtremeRow
                 label="Worst"
                 pick={extremes.worst}
                 palette={input.palette}
+                skin={skin}
               />
             </div>
           )}
@@ -278,6 +314,15 @@ function HeatmapCard({
           flexDirection: 'column',
           alignItems: 'center',
           gap: GAP,
+          ...(gridPanel
+            ? {
+                margin: '0 -24px',
+                padding: '18px 24px',
+                borderRadius: 28,
+                background: gridPanel.fill,
+                border: `2px solid ${gridPanel.border}`,
+              }
+            : null),
         }}
       >
         <div
@@ -296,7 +341,7 @@ function HeatmapCard({
                 fontFamily: fonts.display,
                 fontWeight: 600,
                 fontSize: 26,
-                color: colors.textSecondary,
+                color: skin.textSecondary,
               }}
             >
               S{season.number}
@@ -317,7 +362,7 @@ function HeatmapCard({
               style={{
                 fontFamily: fonts.display,
                 fontSize: Math.min(24, layout.cellHeight * 0.5),
-                color: colors.textTertiary,
+                color: skin.textTertiary,
               }}
             >
               E{episodeNumber}
@@ -361,7 +406,7 @@ function HeatmapCard({
                     // A ring in the ground colour, then one in the text
                     // colour: it finds the best and worst cells in the grid.
                     boxShadow: isExtreme
-                      ? `0 0 0 3px ${colors.ground}, 0 0 0 6px ${colors.text}`
+                      ? `0 0 0 3px ${ringGap}, 0 0 0 6px ${skin.text}`
                       : undefined,
                     position: 'relative',
                     zIndex: isExtreme ? 1 : undefined,
@@ -402,7 +447,7 @@ function HeatmapCard({
                 alignItems: 'center',
                 gap: 12,
                 fontSize: 24,
-                color: '#D7CDE6',
+                color: legendText,
               }}
             >
               {scale[0].value.toFixed(1)} or less
@@ -431,7 +476,7 @@ function HeatmapCard({
                     alignItems: 'center',
                     gap: 12,
                     fontSize: 24,
-                    color: '#D7CDE6',
+                    color: legendText,
                   }}
                 >
                   <span
@@ -444,7 +489,7 @@ function HeatmapCard({
                   />
                   {band.label}
                   {!layout.showNumbers && (
-                    <span style={{ color: colors.textTertiary }}>
+                    <span style={{ color: skin.textTertiary }}>
                       {bandRangeLabel(index)}
                     </span>
                   )}
@@ -458,7 +503,7 @@ function HeatmapCard({
               alignItems: 'center',
               gap: 12,
               fontSize: 24,
-              color: '#D7CDE6',
+              color: legendText,
             }}
           >
             <span
@@ -484,10 +529,10 @@ function HeatmapCard({
           alignItems: 'flex-end',
         }}
       >
-        <span style={{ fontSize: 22, color: colors.textTertiary }}>
+        <span style={{ fontSize: 22, color: skin.textTertiary }}>
           TMDB community scores per episode · Data: TMDB
         </span>
-        <Wordmark size={44} color={colors.text} />
+        <Wordmark size={44} color={skin.text} />
       </div>
     </CardFrame>
   );
@@ -498,6 +543,7 @@ export const heatmap: TemplateDef<Input, Data> = {
   name: 'Episode heatmap',
   description: 'Every episode’s TMDB score as a season × episode grid.',
   fields: {
+    style: styleField(HEATMAP_STYLES),
     show: { kind: 'title', label: 'Show', media: 'tv' },
     headline: {
       kind: 'text',
@@ -531,6 +577,7 @@ export const heatmap: TemplateDef<Input, Data> = {
     },
   },
   defaults: {
+    style: 'classic',
     show: null,
     headline: 'When did it *fall off?*',
     minVotes: 5,
