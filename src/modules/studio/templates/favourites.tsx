@@ -5,6 +5,7 @@ import { fetchTitle } from '../api';
 import {
   AccentText,
   Arrow,
+  Backdrop,
   CardFrame,
   Grain,
   ProviderPills,
@@ -17,10 +18,12 @@ import {
   hasPlaceholder,
   slugify,
 } from '../text';
+import { getSkin, styleField, type CardStyleId, type Skin } from '../styles';
 import { colors, fonts } from '../theme';
 import type { PickedTitle, SlideDef, TemplateDef } from '../types';
 
 type Input = {
+  style: CardStyleId;
   person: string;
   headline: string;
   kicker: string;
@@ -48,9 +51,82 @@ function Cover({ input, data }: { input: Input; data: Data }) {
   const headline = fillPlaceholders(input.headline, {
     person: input.person.trim(),
   });
+  const skin = getSkin(input.style);
 
   return (
-    <CardFrame background={colors.ground} color={colors.text}>
+    <CardFrame background={skin.ground} color={skin.text}>
+      {skin.id === 'classic' ? (
+        <ClassicMosaic posters={posters} />
+      ) : (
+        <>
+          <Backdrop skin={skin} posters={data.details} />
+          {skin.id !== 'wall' && (
+            <PosterFan
+              details={data.details}
+              skin={skin}
+              top={150}
+              scale={1.45}
+            />
+          )}
+        </>
+      )}
+      <div style={{ position: 'absolute', left: 72, top: 64 }}>
+        <Wordmark size={40} color={skin.text} weight={700} withIcon />
+      </div>
+      <div
+        style={{
+          position: 'absolute',
+          left: 72,
+          right: 72,
+          bottom: 88,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 28,
+        }}
+      >
+        <span
+          style={{
+            fontSize: 26,
+            fontWeight: 600,
+            letterSpacing: '0.14em',
+            textTransform: 'uppercase',
+            color: skin.textSecondary,
+          }}
+        >
+          From an interview · {input.source.trim()}
+        </span>
+        <div
+          style={{
+            fontFamily: fonts.display,
+            fontWeight: 800,
+            fontSize: fitFontSize(headline, 100, 38),
+            lineHeight: 0.98,
+            letterSpacing: '-0.03em',
+          }}
+        >
+          <AccentText text={headline} accentColor={skin.accent} />
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <span style={{ fontSize: 28, color: skin.textSecondary }}>
+            {input.kicker.trim()}
+          </span>
+          <Arrow color={skin.text} />
+        </div>
+      </div>
+    </CardFrame>
+  );
+}
+
+/** The classic cover: a tilted poster grid that fades into the ground. */
+function ClassicMosaic({ posters }: { posters: TitleDetails[] }) {
+  return (
+    <>
       <div
         style={{
           position: 'absolute',
@@ -102,56 +178,77 @@ function Cover({ input, data }: { input: Input; data: Data }) {
         }}
       />
       <Grain opacity={0.16} blend="overlay" />
-      <div style={{ position: 'absolute', left: 72, top: 64 }}>
-        <Wordmark size={40} color={colors.text} weight={700} withIcon />
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          left: 72,
-          right: 72,
-          bottom: 88,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 28,
-        }}
-      >
-        <span
+    </>
+  );
+}
+
+/**
+ * Three posters in a fan: the first one in front, the next two tilted behind
+ * it. The cover and the end slide of the gradient styles use it.
+ */
+function PosterFan({
+  details,
+  skin,
+  top,
+  scale = 1,
+}: {
+  details: TitleDetails[];
+  skin: Skin;
+  top: number;
+  scale?: number;
+}) {
+  const [front, left, right] = details;
+  const w = 260 * scale;
+  const h = 390 * scale;
+  const side = (title: TitleDetails, dir: -1 | 1) => (
+    <Poster
+      path={title.posterPath}
+      seed={title.id}
+      size="w342"
+      width={w}
+      height={h}
+      radius={24 * scale}
+      style={{
+        position: 'absolute',
+        [dir < 0 ? 'left' : 'right']: 20 * scale,
+        top: 60 * scale,
+        transform: `rotate(${dir * 12}deg)`,
+        boxShadow: skin.posterShadow,
+      }}
+    />
+  );
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top,
+        width: 600 * scale,
+        height: 460 * scale,
+        transform: 'translateX(-50%)',
+      }}
+    >
+      {left && side(left, -1)}
+      {right && side(right, 1)}
+      {front && (
+        <Poster
+          path={front.posterPath}
+          seed={front.id}
+          size="w500"
+          width={w}
+          height={h}
+          radius={24 * scale}
           style={{
-            fontSize: 26,
-            fontWeight: 600,
-            letterSpacing: '0.14em',
-            textTransform: 'uppercase',
-            color: colors.textSecondary,
+            position: 'absolute',
+            left: 170 * scale,
+            top: 0,
+            boxShadow: skin.posterShadow,
+            border: '2px solid rgba(255,255,255,0.14)',
           }}
-        >
-          From an interview · {input.source.trim()}
-        </span>
-        <div
-          style={{
-            fontFamily: fonts.display,
-            fontWeight: 800,
-            fontSize: fitFontSize(headline, 100, 38),
-            lineHeight: 0.98,
-            letterSpacing: '-0.03em',
-          }}
-        >
-          <AccentText text={headline} />
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <span style={{ fontSize: 28, color: colors.textSecondary }}>
-            {input.kicker.trim()}
-          </span>
-          <Arrow color={colors.text} />
-        </div>
-      </div>
-    </CardFrame>
+        />
+      )}
+    </div>
   );
 }
 
@@ -162,9 +259,11 @@ function Cover({ input, data }: { input: Input; data: Data }) {
 function ListStrip({
   details,
   current,
+  skin,
 }: {
   details: TitleDetails[];
   current: number;
+  skin: Skin;
 }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -183,7 +282,7 @@ function ListStrip({
             style={{
               opacity: isCurrent ? 1 : index < current ? 0.3 : 0.55,
               boxShadow: isCurrent
-                ? `0 0 0 3px ${colors.ground}, 0 0 0 6px ${colors.coral}, 0 10px 24px rgba(0,0,0,0.5)`
+                ? `0 0 0 3px ${skin.ground}, 0 0 0 6px ${skin.id === 'pop' ? '#FFFFFF' : skin.accent}, 0 10px 24px rgba(0,0,0,0.5)`
                 : undefined,
             }}
           />
@@ -198,11 +297,13 @@ function TitleSlide({
   picked,
   index,
   details,
+  skin,
 }: {
   title: TitleDetails;
   picked?: PickedTitle;
   index: number;
   details: TitleDetails[];
+  skin: Skin;
 }) {
   const backdrop = studioImageUrl(title.backdropPath, 'w780');
   const meta = [
@@ -211,10 +312,14 @@ function TitleSlide({
     title.voteAverage !== null ? `★ ${title.voteAverage.toFixed(1)}` : null,
   ].filter(Boolean);
   const note = picked?.note?.trim();
+  // Classic and wall blur the title's own backdrop; the rest use the wash.
+  const blurred = skin.id === 'classic' || skin.id === 'wall';
 
   return (
-    <CardFrame background={colors.ground} color={colors.text}>
-      {backdrop ? (
+    <CardFrame background={skin.ground} color={skin.text}>
+      {!blurred ? (
+        <Backdrop skin={skin} />
+      ) : backdrop ? (
         <img
           src={backdrop}
           alt=""
@@ -237,15 +342,21 @@ function TitleSlide({
           }}
         />
       )}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          background:
-            'linear-gradient(to bottom, rgba(11,7,22,0.35) 0%, rgba(11,7,22,0.75) 45%, #0B0716 78%)',
-        }}
-      />
-      <Grain opacity={0.16} blend="overlay" />
+      {blurred && (
+        <>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background:
+                skin.id === 'wall'
+                  ? 'radial-gradient(70% 40% at 0% 0%, rgba(124,92,255,0.5) 0%, rgba(124,92,255,0) 100%), linear-gradient(to bottom, rgba(42,27,69,0.45) 0%, rgba(14,10,22,0.75) 45%, #0E0A16 78%)'
+                  : `linear-gradient(to bottom, rgba(${skin.scrim},0.35) 0%, rgba(${skin.scrim},0.75) 45%, ${skin.ground} 78%)`,
+            }}
+          />
+          <Grain opacity={0.16} blend="overlay" />
+        </>
+      )}
       <div
         style={{
           position: 'absolute',
@@ -257,8 +368,8 @@ function TitleSlide({
           alignItems: 'center',
         }}
       >
-        <Wordmark size={36} color={colors.text} weight={700} />
-        <ListStrip details={details} current={index} />
+        <Wordmark size={36} color={skin.text} weight={700} />
+        <ListStrip details={details} current={index} skin={skin} />
       </div>
       <div
         style={{
@@ -279,7 +390,7 @@ function TitleSlide({
           height={660}
           radius={28}
           style={{
-            boxShadow: '0 36px 80px rgba(0,0,0,0.55)',
+            boxShadow: skin.posterShadow,
             border: '2px solid rgba(255,255,255,0.08)',
           }}
         />
@@ -290,7 +401,7 @@ function TitleSlide({
             fontSize: 240,
             lineHeight: 0.8,
             letterSpacing: '-0.05em',
-            color: 'rgba(243,238,248,0.12)',
+            color: skin.ghost,
           }}
         >
           {String(index + 1).padStart(2, '0')}
@@ -324,7 +435,7 @@ function TitleSlide({
             {title.title}
           </div>
           {meta.length > 0 && (
-            <span style={{ fontSize: 30, color: colors.textSecondary }}>
+            <span style={{ fontSize: 30, color: skin.textSecondary }}>
               {meta.join(' · ')}
             </span>
           )}
@@ -335,7 +446,7 @@ function TitleSlide({
               margin: 0,
               fontSize: 34,
               lineHeight: 1.45,
-              color: colors.textQuote,
+              color: skin.textQuote,
               fontStyle: 'italic',
               display: '-webkit-box',
               WebkitLineClamp: 3,
@@ -348,8 +459,9 @@ function TitleSlide({
         )}
         <ProviderPills
           names={title.providers.slice(0, 3).map((provider) => provider.name)}
+          skin={skin}
         />
-        <span style={{ fontSize: 20, color: colors.textTertiary }}>
+        <span style={{ fontSize: 20, color: skin.textTertiary }}>
           Data: TMDB{title.providers.length ? ' · JustWatch' : ''}
         </span>
       </div>
@@ -373,11 +485,26 @@ function countLabel(details: TitleDetails[]): string {
 
 function EndSlide({ input, data }: { input: Input; data: Data }) {
   const [front, left, right] = data.details;
+  const skin = getSkin(input.style);
+  const isClassic = skin.id === 'classic';
+  const chip = isClassic
+    ? {
+        fill: colors.chipFill,
+        border: 'rgba(255,255,255,0.12)',
+        text: colors.pillText,
+      }
+    : skin.id === 'pop'
+      ? { ...skin.pill }
+      : {
+          fill: skin.ground,
+          border: skin.pill.border,
+          text: skin.pill.text,
+        };
 
   return (
     <CardFrame
-      background={colors.groundEnd}
-      color={colors.text}
+      background={isClassic ? colors.groundEnd : skin.ground}
+      color={skin.text}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -387,7 +514,11 @@ function EndSlide({ input, data }: { input: Input; data: Data }) {
         padding: '96px 80px',
       }}
     >
-      <Grain opacity={0.14} blend="overlay" />
+      {isClassic ? (
+        <Grain opacity={0.14} blend="overlay" />
+      ) : (
+        <Backdrop skin={skin} posters={data.details} />
+      )}
       <div style={{ position: 'relative', width: 600, height: 460 }}>
         {left && (
           <Poster
@@ -402,7 +533,9 @@ function EndSlide({ input, data }: { input: Input; data: Data }) {
               left: 20,
               top: 60,
               transform: 'rotate(-12deg)',
-              boxShadow: '0 28px 60px rgba(0,0,0,0.5)',
+              boxShadow: isClassic
+                ? '0 28px 60px rgba(0,0,0,0.5)'
+                : skin.posterShadow,
             }}
           />
         )}
@@ -419,7 +552,9 @@ function EndSlide({ input, data }: { input: Input; data: Data }) {
               right: 20,
               top: 60,
               transform: 'rotate(12deg)',
-              boxShadow: '0 28px 60px rgba(0,0,0,0.5)',
+              boxShadow: isClassic
+                ? '0 28px 60px rgba(0,0,0,0.5)'
+                : skin.posterShadow,
             }}
           />
         )}
@@ -448,11 +583,11 @@ function EndSlide({ input, data }: { input: Input; data: Data }) {
             transform: 'translateX(-50%)',
             padding: '12px 28px',
             borderRadius: 999,
-            background: colors.chipFill,
-            border: '2px solid rgba(255,255,255,0.12)',
+            background: chip.fill,
+            border: `2px solid ${chip.border}`,
             fontSize: 26,
             fontWeight: 600,
-            color: colors.pillText,
+            color: chip.text,
             whiteSpace: 'nowrap',
           }}
         >
@@ -486,7 +621,7 @@ function EndSlide({ input, data }: { input: Input; data: Data }) {
             margin: 0,
             fontSize: 32,
             lineHeight: 1.45,
-            color: colors.textSecondary,
+            color: skin.textSecondary,
           }}
         >
           Opens straight in Moviest. Free, no account,
@@ -510,8 +645,8 @@ function EndSlide({ input, data }: { input: Input; data: Data }) {
             gap: 20,
             padding: '28px 52px',
             borderRadius: 999,
-            background: colors.coral,
-            color: '#FFFFFF',
+            background: skin.action.fill,
+            color: skin.action.text,
             fontFamily: fonts.display,
             fontWeight: 700,
             fontSize: 34,
@@ -523,7 +658,7 @@ function EndSlide({ input, data }: { input: Input; data: Data }) {
             height={36}
             viewBox="0 0 24 24"
             fill="none"
-            stroke="#FFFFFF"
+            stroke={skin.action.text}
             strokeWidth={2.4}
             strokeLinecap="round"
             aria-hidden
@@ -531,12 +666,16 @@ function EndSlide({ input, data }: { input: Input; data: Data }) {
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
         </span>
-        <span style={{ fontSize: 24, color: colors.textTertiary }}>
+        <span style={{ fontSize: 24, color: skin.textTertiary }}>
           Source: {input.source.trim()} · Data: TMDB
         </span>
       </div>
       <div style={{ position: 'absolute', bottom: 52 }}>
-        <Wordmark size={36} color="rgba(243,238,248,0.7)" weight={700} />
+        <Wordmark
+          size={36}
+          color={isClassic ? 'rgba(243,238,248,0.7)' : skin.textSecondary}
+          weight={700}
+        />
       </div>
     </CardFrame>
   );
@@ -550,6 +689,7 @@ export const favourites: TemplateDef<Input, Data> = {
   description:
     'Carousel: cover, one slide per title, and a "save the list" end slide.',
   fields: {
+    style: styleField(),
     person: {
       kind: 'text',
       label: 'Person',
@@ -591,6 +731,7 @@ export const favourites: TemplateDef<Input, Data> = {
     },
   },
   defaults: {
+    style: 'classic',
     person: '',
     headline: '{person}’s *favourite* films of all time',
     kicker: '',
@@ -635,6 +776,7 @@ export const favourites: TemplateDef<Input, Data> = {
             )}
             index={index}
             details={data.details}
+            skin={getSkin(input.style)}
           />
         ),
       })),
