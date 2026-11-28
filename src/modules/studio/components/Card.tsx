@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { CARD_HEIGHT, CARD_WIDTH, colors, fonts } from '../theme';
 import { parseAccent } from '../text';
+import type { Skin } from '../styles';
+import { Poster } from './Poster';
 
 /**
  * Root of every exported card: a fixed 1080×1350 box with its own reset, so
@@ -158,7 +160,14 @@ export function Arrow({ color, size = 68 }: { color: string; size?: number }) {
   );
 }
 
-export function ProviderPills({ names }: { names: string[] }) {
+export function ProviderPills({
+  names,
+  skin,
+}: {
+  names: string[];
+  /** Without a skin the pills keep the classic colours. */
+  skin?: Skin;
+}) {
   if (!names.length) {
     return null;
   }
@@ -178,7 +187,7 @@ export function ProviderPills({ names }: { names: string[] }) {
           fontWeight: 600,
           letterSpacing: '0.1em',
           textTransform: 'uppercase',
-          color: colors.textTertiary,
+          color: skin?.textTertiary ?? colors.textTertiary,
         }}
       >
         Stream on
@@ -191,8 +200,11 @@ export function ProviderPills({ names }: { names: string[] }) {
             fontWeight: 600,
             padding: '12px 24px',
             borderRadius: 999,
-            background: colors.pillFill,
-            color: colors.pillText,
+            background: skin?.pill.fill ?? colors.pillFill,
+            color: skin?.pill.text ?? colors.pillText,
+            ...(skin && skin.id !== 'classic'
+              ? { border: `2px solid ${skin.pill.border}` }
+              : null),
             lineHeight: 1.2,
           }}
         >
@@ -200,5 +212,79 @@ export function ProviderPills({ names }: { names: string[] }) {
         </span>
       ))}
     </div>
+  );
+}
+
+type MosaicPoster = { posterPath: string | null; id: number };
+
+/**
+ * The style's background: its gradient wash, or for "wall" a tilted poster
+ * mosaic under a purple wash. Then the grain. Draw it as the first child of
+ * a `CardFrame` whose background is `skin.ground`.
+ */
+export function Backdrop({
+  skin,
+  posters = [],
+}: {
+  skin: Skin;
+  posters?: MosaicPoster[];
+}) {
+  const tiles = posters.length
+    ? Array.from({ length: 20 }, (_, index) => posters[index % posters.length])
+    : [];
+
+  return (
+    <>
+      {skin.wash && (
+        <div
+          aria-hidden
+          style={{ position: 'absolute', inset: 0, background: skin.wash }}
+        />
+      )}
+      {skin.id === 'wall' && (
+        <>
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              left: -160,
+              top: -140,
+              width: 1400,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+              gap: 22,
+              transform: 'rotate(-8deg)',
+              filter: 'blur(3px) saturate(1.15)',
+            }}
+          >
+            {tiles.map((title, index) => (
+              <Poster
+                key={index}
+                path={title.posterPath}
+                seed={title.id}
+                size="w342"
+                width="100%"
+                height="auto"
+                radius={18}
+                style={{ aspectRatio: '2 / 3' }}
+              />
+            ))}
+          </div>
+          <div
+            aria-hidden
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: [
+                'radial-gradient(70% 45% at 0% 0%, rgba(124, 92, 255, 0.55) 0%, rgba(124, 92, 255, 0) 100%)',
+                'radial-gradient(60% 40% at 100% 0%, rgba(193, 59, 176, 0.45) 0%, rgba(193, 59, 176, 0) 100%)',
+                'linear-gradient(180deg, rgba(42, 27, 69, 0.55) 0%, rgba(20, 13, 34, 0.78) 45%, rgba(14, 10, 22, 0.94) 75%, #0E0A16 100%)',
+              ].join(', '),
+            }}
+          />
+        </>
+      )}
+      <Grain opacity={skin.grain.opacity} blend={skin.grain.blend} />
+    </>
   );
 }
