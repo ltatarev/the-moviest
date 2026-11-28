@@ -1,7 +1,7 @@
 import type { Region, TrendingItem, TrendingSource } from '@lib/studio/types';
 import { REGIONS } from '@lib/studio/types';
 import { fetchTrending } from '../api';
-import { CardFrame, Grain, Wordmark } from '../components/Card';
+import { Backdrop, CardFrame, Grain, Wordmark } from '../components/Card';
 import { Poster } from '../components/Poster';
 import {
   currentMonth,
@@ -11,10 +11,12 @@ import {
   monthLabel,
   slugify,
 } from '../text';
+import { getSkin, styleField, type CardStyleId, type Skin } from '../styles';
 import { colors, fonts } from '../theme';
 import type { PickedTitle, TemplateDef } from '../types';
 
 type Input = {
+  style: CardStyleId;
   source: TrendingSource;
   month: string;
   region: Region;
@@ -37,29 +39,78 @@ function copyMonth(input: Input): string {
   return input.source === 'new' ? input.month : currentMonth();
 }
 
+type Tokens = {
+  ground: string;
+  text: string;
+  secondary: string;
+  muted: string;
+  eyebrow: string;
+  rank: string;
+  rule: string;
+  newTag: { fill: string; text: string };
+};
+
+/** Classic is the light lavender card; every other style is dark. */
+function tokensFor(skin: Skin): Tokens {
+  if (skin.id === 'classic') {
+    return {
+      ground: colors.lavender,
+      text: colors.lavenderText,
+      secondary: colors.lavenderSecondary,
+      muted: colors.lavenderMuted,
+      eyebrow: colors.lavenderEyebrow,
+      rank: colors.lavenderEyebrow,
+      rule: 'rgba(20,12,34,0.18)',
+      newTag: { fill: colors.coral, text: colors.lavenderText },
+    };
+  }
+
+  return {
+    ground: skin.ground,
+    text: skin.text,
+    secondary: skin.textSecondary,
+    muted: skin.textTertiary,
+    eyebrow: skin.textSecondary,
+    rank: skin.id === 'plus' ? skin.accent : skin.textSecondary,
+    rule: skin.rule,
+    newTag: skin.action,
+  };
+}
+
 function TrendingCard({ input, data }: { input: Input; data: Data }) {
   const values = { month: monthLabel(copyMonth(input)) };
   const items = data.items.slice(0, 10);
+  const skin = getSkin(input.style);
+  const t = tokensFor(skin);
+  const panel = skin.panel;
+  // Rows on a panel need their padding back from the poster.
+  const poster = panel
+    ? { width: 86, height: 128 }
+    : { width: 96, height: 136 };
 
   return (
     <CardFrame
-      background={colors.lavender}
-      color={colors.lavenderText}
+      background={t.ground}
+      color={t.text}
       style={{
         padding: '80px 72px 64px',
         display: 'flex',
         flexDirection: 'column',
-        gap: 40,
+        gap: panel ? 36 : 40,
       }}
     >
-      <Grain opacity={0.22} blend="multiply" />
+      {skin.id === 'classic' ? (
+        <Grain opacity={0.22} blend="multiply" />
+      ) : (
+        <Backdrop skin={skin} posters={items} />
+      )}
       <div
         style={{
           position: 'relative',
           display: 'flex',
           flexDirection: 'column',
           gap: 12,
-          borderBottom: '3px solid rgba(20,12,34,0.18)',
+          borderBottom: `3px solid ${t.rule}`,
           paddingBottom: 32,
         }}
       >
@@ -69,7 +120,7 @@ function TrendingCard({ input, data }: { input: Input; data: Data }) {
             fontWeight: 600,
             letterSpacing: '0.32em',
             textTransform: 'uppercase',
-            color: colors.lavenderEyebrow,
+            color: t.eyebrow,
           }}
         >
           {fillPlaceholders(input.eyebrow, values)}
@@ -85,7 +136,7 @@ function TrendingCard({ input, data }: { input: Input; data: Data }) {
         >
           {fillPlaceholders(input.heading, values)}
         </div>
-        <span style={{ fontSize: 30, color: colors.lavenderSecondary }}>
+        <span style={{ fontSize: 30, color: t.secondary }}>
           {fillPlaceholders(input.subheading, values)}
         </span>
       </div>
@@ -96,8 +147,8 @@ function TrendingCard({ input, data }: { input: Input; data: Data }) {
           gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
           gridTemplateRows: 'repeat(5, auto)',
           gridAutoFlow: 'column',
-          columnGap: 36,
-          rowGap: 26,
+          columnGap: panel ? 20 : 36,
+          rowGap: panel ? 16 : 26,
         }}
       >
         {items.map((item, index) => {
@@ -109,19 +160,28 @@ function TrendingCard({ input, data }: { input: Input; data: Data }) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 20,
+                gap: panel ? 16 : 20,
                 minWidth: 0,
+                ...(panel
+                  ? {
+                      padding: '10px 20px 10px 10px',
+                      borderRadius: 24,
+                      background: panel.fill,
+                      border: `2px solid ${panel.border}`,
+                    }
+                  : null),
               }}
             >
               <span
                 style={{
-                  width: 52,
+                  width: panel ? 40 : 52,
                   flexShrink: 0,
                   fontFamily: fonts.display,
                   fontWeight: 400,
-                  fontSize: 52,
-                  color: colors.lavenderEyebrow,
-                  textAlign: 'right',
+                  fontSize: panel ? 44 : 52,
+                  color: t.rank,
+                  textAlign: panel ? 'center' : 'right',
+                  fontVariantNumeric: panel ? 'tabular-nums' : undefined,
                   lineHeight: 1,
                 }}
               >
@@ -131,9 +191,9 @@ function TrendingCard({ input, data }: { input: Input; data: Data }) {
                 path={item.posterPath}
                 seed={item.id}
                 size="w185"
-                width={96}
-                height={136}
-                radius={12}
+                width={poster.width}
+                height={poster.height}
+                radius={panel ? 16 : 12}
               />
               <div
                 style={{
@@ -164,7 +224,7 @@ function TrendingCard({ input, data }: { input: Input; data: Data }) {
                       alignItems: 'center',
                       gap: 10,
                       fontSize: 24,
-                      color: colors.lavenderMuted,
+                      color: t.muted,
                       minWidth: 0,
                     }}
                   >
@@ -174,8 +234,8 @@ function TrendingCard({ input, data }: { input: Input; data: Data }) {
                           flexShrink: 0,
                           padding: '3px 12px 4px',
                           borderRadius: 999,
-                          background: colors.coral,
-                          color: colors.lavenderText,
+                          background: t.newTag.fill,
+                          color: t.newTag.text,
                           fontSize: 19,
                           fontWeight: 700,
                           letterSpacing: '0.08em',
@@ -213,7 +273,7 @@ function TrendingCard({ input, data }: { input: Input; data: Data }) {
           alignItems: 'flex-end',
         }}
       >
-        <span style={{ fontSize: 24, color: colors.lavenderMuted }}>
+        <span style={{ fontSize: 24, color: t.muted }}>
           Data: TMDB · JustWatch
         </span>
         <div
@@ -224,10 +284,10 @@ function TrendingCard({ input, data }: { input: Input; data: Data }) {
             gap: 6,
           }}
         >
-          <span style={{ fontSize: 24, color: colors.lavenderSecondary }}>
+          <span style={{ fontSize: 24, color: t.secondary }}>
             track yours on
           </span>
-          <Wordmark size={60} color={colors.lavenderText} />
+          <Wordmark size={60} color={t.text} />
         </div>
       </div>
     </CardFrame>
@@ -240,6 +300,7 @@ export const trending: TemplateDef<Input, Data> = {
   description:
     'Top 10 shows with where to stream them. Fetched from TMDB or hand-picked.',
   fields: {
+    style: styleField(),
     source: { kind: 'select', label: 'List', options: sourceOptions },
     month: {
       kind: 'month',
@@ -269,6 +330,7 @@ export const trending: TemplateDef<Input, Data> = {
     },
   },
   defaults: {
+    style: 'classic',
     source: 'week',
     month: currentMonth(),
     region: 'DE',
