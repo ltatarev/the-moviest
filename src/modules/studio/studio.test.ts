@@ -12,6 +12,7 @@ import {
 } from './heatmap';
 import { HEATMAP_PALETTES } from './theme';
 import { favourites } from './templates/favourites';
+import { coverImages, imagesFor, picks } from './templates/picks';
 import { trending } from './templates/trending';
 import {
   fillPlaceholders,
@@ -244,5 +245,45 @@ describe('drafts', () => {
     expect(parsePostFile(file, favourites)).toEqual(input);
     expect(() => parsePostFile(file, trending)).toThrow('favourites');
     expect(() => parsePostFile('{}', favourites)).toThrow();
+  });
+});
+
+describe('picks template', () => {
+  const details = (id: number, backdropPath: string | null, stills: string[]) =>
+    ({ id, backdropPath, stills }) as Parameters<typeof imagesFor>[0];
+
+  it('fills {count} and needs at least 3 titles', () => {
+    expect(validateInput(picks, picks.defaults)).toContain(
+      'Titles: pick at least 3',
+    );
+    expect(
+      validateInput(picks, {
+        ...picks.defaults,
+        titles: [title(1), title(2), title(3)],
+      }),
+    ).toEqual([]);
+  });
+
+  it('shows the backdrop first, then stills, up to the chosen count', () => {
+    const show = details(1, '/b.jpg', ['/s1.jpg', '/s2.jpg']);
+
+    expect(imagesFor(show, 1)).toEqual(['/b.jpg']);
+    expect(imagesFor(show, 2)).toEqual(['/b.jpg', '/s1.jpg']);
+    expect(imagesFor(details(2, null, ['/s1.jpg']), 2)).toEqual(['/s1.jpg']);
+  });
+
+  it('keeps the cover grid full with backdrops first', () => {
+    const tiles = coverImages([
+      details(1, '/a.jpg', ['/a2.jpg']),
+      details(2, '/b.jpg', []),
+    ]);
+
+    expect(tiles).toHaveLength(6);
+    expect(tiles.slice(0, 3).map((tile) => tile.path)).toEqual([
+      '/a.jpg',
+      '/b.jpg',
+      '/a2.jpg',
+    ]);
+    expect(tiles[5].path).toBeNull();
   });
 });
