@@ -24,6 +24,11 @@ export type TitleDetails = {
   overview: string;
   posterPath: string | null;
   backdropPath: string | null;
+  /**
+   * Up to two more landscape images of the title, best first. They never
+   * repeat `backdropPath`. For a show with none, the still of S1E1.
+   */
+  stills: string[];
   voteAverage: number | null;
   voteCount: number;
   /** Director for films; creators for TV (at most two, joined with " & "). */

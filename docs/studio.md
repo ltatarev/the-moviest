@@ -21,7 +21,7 @@ To sign out everywhere: set `STUDIO_SESSION_VERSION` to a higher number (default
 |---|---|
 | `src/proxy.ts` | Gate for `/studio/*` and `/api/studio/*` only. Redirects pages to the login, answers 401 for the API, adds `noindex`. |
 | `lib/studio/session.ts` | scrypt password check and the signed session cookie. Separate from the site's user login. |
-| `lib/studio/tmdb.ts` | Server-only TMDB calls (search, details + providers, trending, seasons), cached in memory for 3 hours. |
+| `lib/studio/tmdb.ts` | Server-only TMDB calls (search, details + providers + extra stills, trending, seasons), cached in memory for 3 hours. |
 | `src/pages/api/studio/*` | Login/logout, data routes, and `image` (same-origin copy of TMDB images so PNG export works). Each route checks the session itself too. |
 | `src/modules/studio/templates/*` | One file per template: input fields, data fetching, slides. |
 | `src/modules/studio/theme.ts` | Card colours, fonts, heatmap bands. Cards don't use the site's Tailwind theme. |

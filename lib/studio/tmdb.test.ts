@@ -7,6 +7,7 @@ import {
   mapLimit,
   monthRange,
   pickFlatrate,
+  pickStills,
   searchTitles,
   SEASONS_PER_REQUEST,
   setFetcherForTests,
@@ -352,5 +353,43 @@ describe('heatmap', () => {
     const data = await getHeatmap(7, '2026-11-02');
 
     expect(data.seasons.map((season) => season.number)).toEqual([1]);
+  });
+});
+
+describe('title stills', () => {
+  const backdrops = [
+    { file_path: '/main.jpg', vote_average: 9 },
+    { file_path: '/low.jpg', vote_average: 3 },
+    { file_path: '/best.jpg', vote_average: 8 },
+    { file_path: '/mid.jpg', vote_average: 5 },
+  ];
+
+  it('drops the main backdrop and keeps the two best others', () => {
+    expect(pickStills({ backdrops }, '/main.jpg')).toEqual([
+      '/best.jpg',
+      '/mid.jpg',
+    ]);
+    expect(pickStills(undefined, null)).toEqual([]);
+  });
+
+  it('falls back to the still of S1E1 for a show with no other images', async () => {
+    mockTmdb({
+      '/tv/5': { id: 5, name: 'Silo', backdrop_path: '/main.jpg' },
+      '/tv/5/images': { backdrops: [{ file_path: '/main.jpg' }] },
+      '/tv/5/season/1': {
+        episodes: [
+          { episode_number: 2, still_path: '/e2.jpg' },
+          { episode_number: 1, still_path: '/e1.jpg' },
+        ],
+      },
+    });
+
+    expect((await getTitleDetails('tv', 5, 'DE')).stills).toEqual(['/e1.jpg']);
+  });
+
+  it('gives no stills for a film with no other images', async () => {
+    mockTmdb({ '/movie/6': { id: 6, title: 'Aftersun' } });
+
+    expect((await getTitleDetails('movie', 6, 'DE')).stills).toEqual([]);
   });
 });

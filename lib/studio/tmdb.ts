@@ -202,7 +202,48 @@ type RawDetails = {
   created_by?: Array<{ name: string }>;
   credits?: { crew?: Array<{ job?: string; name: string }> };
   'watch/providers'?: RawProviders;
+  images?: {
+    backdrops?: Array<{
+      file_path: string;
+      vote_average?: number;
+      vote_count?: number;
+    }>;
+  };
 };
+
+const MAX_STILLS = 2;
+
+/** The best landscape images other than the main backdrop, best first. */
+export function pickStills(
+  raw: RawDetails['images'],
+  mainBackdrop: string | null | undefined,
+): string[] {
+  return [...(raw?.backdrops ?? [])]
+    .filter((image) => image.file_path !== mainBackdrop)
+    .sort(
+      (a, b) =>
+        (b.vote_average ?? 0) - (a.vote_average ?? 0) ||
+        (b.vote_count ?? 0) - (a.vote_count ?? 0),
+    )
+    .map((image) => image.file_path)
+    .slice(0, MAX_STILLS);
+}
+
+/** The still of S1E1, or null. A missing season is not an error. */
+async function firstEpisodeStill(id: number): Promise<string | null> {
+  try {
+    const season = await tmdbGet<{
+      episodes?: Array<{ episode_number: number; still_path?: string | null }>;
+    }>(`/tv/${id}/season/1`);
+
+    return (
+      season.episodes?.find((episode) => episode.episode_number === 1)
+        ?.still_path ?? null
+    );
+  } catch {
+    return null;
+  }
+}
 
 export async function getTitleDetails(
   media: MediaType,
@@ -210,7 +251,9 @@ export async function getTitleDetails(
   region: Region,
 ): Promise<TitleDetails> {
   const raw = await tmdbGet<RawDetails>(`/${media}/${id}`, {
-    append_to_response: 'credits,watch/providers',
+    append_to_response: 'credits,watch/providers,images',
+    // Images without text on them first, then English ones.
+    include_image_language: 'null,en',
   });
 
   const makers =
@@ -221,6 +264,15 @@ export async function getTitleDetails(
       : (raw.created_by ?? []).map((person) => person.name);
 
   const uniqueMakers = [...new Set(makers)].slice(0, 2);
+  const stills = pickStills(raw.images, raw.backdrop_path);
+
+  if (media === 'tv' && stills.length === 0) {
+    const episodeStill = await firstEpisodeStill(id);
+
+    if (episodeStill && episodeStill !== raw.backdrop_path) {
+      stills.push(episodeStill);
+    }
+  }
 
   return {
     id: raw.id,
@@ -230,6 +282,7 @@ export async function getTitleDetails(
     overview: raw.overview ?? '',
     posterPath: raw.poster_path ?? null,
     backdropPath: raw.backdrop_path ?? null,
+    stills,
     voteAverage:
       raw.vote_count && raw.vote_average
         ? Math.round(raw.vote_average * 10) / 10
