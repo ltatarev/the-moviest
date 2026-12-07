@@ -11,6 +11,8 @@ import {
   showAverage,
   splitHeatmap,
 } from './heatmap';
+import { frameTimes, rollValue } from './motion';
+import { writeMp4 } from './mp4';
 import { HEATMAP_PALETTES } from './theme';
 import { favourites } from './templates/favourites';
 import { coverImages, imagesFor, picks } from './templates/picks';
@@ -302,5 +304,62 @@ describe('picks template', () => {
       '/a2.jpg',
     ]);
     expect(tiles[5].path).toBeNull();
+  });
+});
+
+describe('motion', () => {
+  it('rolls the same numbers for the same seed, inside the range', () => {
+    const rolls = Array.from({ length: 50 }, (_, step) =>
+      rollValue(7, step, 6.2, 9.4),
+    );
+
+    expect(rolls).toEqual(
+      Array.from({ length: 50 }, (_, step) => rollValue(7, step, 6.2, 9.4)),
+    );
+    expect(Math.min(...rolls)).toBeGreaterThanOrEqual(6.2);
+    expect(Math.max(...rolls)).toBeLessThanOrEqual(9.4);
+    expect(new Set(rolls).size).toBeGreaterThan(10);
+  });
+
+  it('gives one time per frame', () => {
+    const times = frameTimes({ durationMs: 6000, fps: 30 });
+
+    expect(times).toHaveLength(180);
+    expect(times[1]).toBeCloseTo(1000 / 30);
+  });
+});
+
+describe('mp4 writer', () => {
+  const sample = (byte: number, pts: number, isKey: boolean) => ({
+    data: new Uint8Array([0, 0, 0, 1, byte]),
+    pts,
+    isKey,
+  });
+  const bytes = writeMp4({
+    width: 1080,
+    height: 1350,
+    timescale: 30000,
+    frameDuration: 1000,
+    avcC: new Uint8Array([1, 0x64, 0, 0x28, 0xff, 0xe0, 0]),
+    samples: [sample(0xaa, 0, true), sample(0xbb, 1000, false)],
+  });
+  const text = new TextDecoder('latin1').decode(bytes);
+
+  it('puts moov before mdat', () => {
+    expect(text.slice(4, 8)).toBe('ftyp');
+    expect(text.indexOf('moov')).toBeLessThan(text.indexOf('mdat'));
+  });
+
+  it('points the chunk offset at the first sample', () => {
+    const stco = text.indexOf('stco');
+    const offset = new DataView(bytes.buffer).getUint32(stco + 12);
+
+    expect(Array.from(bytes.slice(offset, offset + 5))).toEqual([
+      0, 0, 0, 1, 0xaa,
+    ]);
+  });
+
+  it('writes no ctts when frames are in order', () => {
+    expect(text.includes('ctts')).toBe(false);
   });
 });

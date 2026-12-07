@@ -23,6 +23,7 @@ import {
   toPostFile,
 } from '@modules/studio/drafts';
 import {
+  cardFileName,
   downloadBlob,
   pngFileName,
   renderCardPng,
@@ -45,6 +46,10 @@ function Editor({ template }: { template: AnyTemplate }) {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [video, setVideo] = useState<{
+    key: string;
+    progress: number;
+  } | null>(null);
   const cards = useRef(new Map<string, HTMLDivElement>());
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -77,7 +82,8 @@ function Editor({ template }: { template: AnyTemplate }) {
 
   const slug =
     fetched && !isStale ? template.slug(input, fetched.data) : 'post';
-  const canExport = slides.length > 0 && errors.length === 0 && !exporting;
+  const canExport =
+    slides.length > 0 && errors.length === 0 && !exporting && !video;
 
   async function fetchData() {
     setFetching(true);
@@ -127,6 +133,32 @@ function Editor({ template }: { template: AnyTemplate }) {
       setExportError(error instanceof Error ? error.message : 'Export failed');
     } finally {
       setExporting(null);
+    }
+  }
+
+  async function exportVideo(slide: SlideDef) {
+    if (!slide.motion) {
+      return;
+    }
+
+    setVideo({ key: slide.key, progress: 0 });
+    setExportError(null);
+
+    try {
+      const { renderCardVideo } = await import('@modules/studio/video');
+      const blob = await renderCardVideo(slide.motion, (progress) =>
+        setVideo({ key: slide.key, progress }),
+      );
+      downloadBlob(
+        blob,
+        cardFileName(template.id, slug, slides.indexOf(slide), 'mp4'),
+      );
+    } catch (error) {
+      setExportError(
+        error instanceof Error ? error.message : 'Video export failed',
+      );
+    } finally {
+      setVideo(null);
     }
   }
 
@@ -294,11 +326,14 @@ function Editor({ template }: { template: AnyTemplate }) {
             <SlidePreview
               key={slide.key}
               element={slide.element}
+              motion={slide.motion}
               label={slide.label}
               scale={PREVIEW_SCALE}
               exporting={exporting === slide.key}
               disabled={!canExport}
               onExport={() => exportOne(slide)}
+              onExportVideo={() => exportVideo(slide)}
+              videoProgress={video?.key === slide.key ? video.progress : null}
               cardRef={(node) => {
                 if (node) {
                   cards.current.set(slide.key, node);

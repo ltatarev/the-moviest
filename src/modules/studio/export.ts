@@ -2,10 +2,10 @@ import { CARD_HEIGHT, CARD_WIDTH } from './theme';
 
 /**
  * PNG export of a card node. Renders the unscaled 1080×1350 node (the preview
- * scales a wrapper, never the card itself).
+ * scales a wrapper, never the card itself). The MP4 export is in `video.ts`.
  */
 
-async function waitForAssets(node: HTMLElement) {
+export async function waitForAssets(node: HTMLElement) {
   await document.fonts.ready;
 
   const images = Array.from(node.querySelectorAll('img'));
@@ -45,7 +45,16 @@ export function pngFileName(
   slug: string,
   index: number,
 ): string {
-  return `${templateId}-${slug}-${String(index + 1).padStart(2, '0')}.png`;
+  return cardFileName(templateId, slug, index, 'png');
+}
+
+export function cardFileName(
+  templateId: string,
+  slug: string,
+  index: number,
+  extension: 'png' | 'mp4',
+): string {
+  return `${templateId}-${slug}-${String(index + 1).padStart(2, '0')}.${extension}`;
 }
 
 export function downloadBlob(blob: Blob, fileName: string) {

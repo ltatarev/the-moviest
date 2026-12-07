@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import type { MediaType } from '@lib/studio/types';
+import type { SlideMotion } from './motion';
 
 /** A title as chosen in the picker; everything else is fetched in `resolve`. */
 export type PickedTitle = {
@@ -44,6 +45,9 @@ export type SlideDef = {
   key: string;
   label: string;
   element: ReactElement;
+  /** An animated version of the slide. With it, the slide exports as MP4 too. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  motion?: SlideMotion<any>;
 };
 
 export type TemplateDef<I extends object, D> = {
