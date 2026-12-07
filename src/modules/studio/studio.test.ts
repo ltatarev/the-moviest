@@ -15,6 +15,8 @@ import { frameTimes, rollValue } from './motion';
 import { writeMp4 } from './mp4';
 import { HEATMAP_PALETTES } from './theme';
 import { favourites } from './templates/favourites';
+import { heatmap } from './templates/heatmap';
+import { heatmapReveal } from './templates/heatmapReveal';
 import { coverImages, imagesFor, picks } from './templates/picks';
 import { trending } from './templates/trending';
 import {
@@ -326,6 +328,75 @@ describe('motion', () => {
 
     expect(times).toHaveLength(180);
     expect(times[1]).toBeCloseTo(1000 / 30);
+  });
+});
+
+describe('heatmap reveal motion', () => {
+  const data = {
+    show: {
+      id: 1,
+      title: 'Show',
+      posterPath: null,
+      firstYear: '2020',
+      lastYear: '2022',
+      inProduction: false,
+    },
+    seasons: [
+      season(1, [
+        [8, 20],
+        [9.5, 20],
+      ]),
+      season(2, [
+        [6.1, 20],
+        [7, 20],
+      ]),
+    ],
+  };
+  const [slide] = heatmapReveal.slides(heatmapReveal.defaults, data);
+  const motion = slide.motion!;
+
+  it('hides the scores first, then lands on the real ones', () => {
+    const start = motion.stateAt(0);
+    const end = motion.stateAt(motion.durationMs);
+
+    expect(start.average).toEqual({ value: null, revealed: false, pop: 0 });
+    expect(end.average).toEqual({ value: 7.65, revealed: true, pop: 1 });
+
+    expect(start.best).toEqual({ value: null, revealed: false, pop: 0 });
+    expect(end.best).toEqual({ value: 9.5, revealed: true, pop: 1 });
+    expect(end.worst).toEqual({ value: 6.1, revealed: true, pop: 1 });
+  });
+
+  it('lands the worst, then the best, then the average last', () => {
+    const landing = (key: 'average' | 'worst' | 'best') =>
+      frameTimes(motion).find((t) => motion.stateAt(t)[key]?.revealed);
+
+    expect(landing('worst')!).toBeLessThan(landing('best')!);
+    expect(landing('best')!).toBeLessThan(landing('average')!);
+  });
+
+  it('leaves the still heatmap template without motion', () => {
+    const [still] = heatmap.slides(heatmap.defaults, data);
+
+    expect(still.motion).toBeUndefined();
+    expect(heatmap.id).not.toBe(heatmapReveal.id);
+  });
+
+  it('skips the average when it is hidden', () => {
+    const [hidden] = heatmapReveal.slides(
+      { ...heatmapReveal.defaults, average: 'hide' },
+      data,
+    );
+
+    expect(hidden.motion!.stateAt(motion.durationMs).average).toBeNull();
+  });
+
+  it('holds still states, so the export captures few frames', () => {
+    const keys = new Set(
+      frameTimes(motion).map((t) => JSON.stringify(motion.stateAt(t))),
+    );
+
+    expect(keys.size).toBeLessThan(frameTimes(motion).length * 0.6);
   });
 });
 
