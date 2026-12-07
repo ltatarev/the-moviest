@@ -149,6 +149,29 @@ export function bestAndWorst(
   return best && worst ? { best, worst } : null;
 }
 
+/**
+ * Mean score of the episodes with enough votes, rounded to 2 decimals, and
+ * how many episodes it counts. Null when no episode has enough votes.
+ */
+export function showAverage(
+  seasons: HeatmapSeason[],
+  minVotes: number,
+): { value: number; count: number } | null {
+  const votes = seasons.flatMap((season) =>
+    season.episodes
+      .filter((episode) => episode.votes >= minVotes)
+      .map((episode) => episode.vote),
+  );
+
+  if (votes.length === 0) {
+    return null;
+  }
+
+  const mean = votes.reduce((sum, vote) => sum + vote, 0) / votes.length;
+
+  return { value: Math.round(mean * 100) / 100, count: votes.length };
+}
+
 export type HeatmapPart = {
   seasons: HeatmapSeason[];
   /** 1-based episode range shown in this part. */

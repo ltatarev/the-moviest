@@ -8,6 +8,7 @@ import {
   cellColours,
   cellLayout,
   scaleFill,
+  showAverage,
   splitHeatmap,
 } from './heatmap';
 import { HEATMAP_PALETTES } from './theme';
@@ -92,6 +93,22 @@ describe('best and worst', () => {
 
   it('is null when no episode has enough votes', () => {
     expect(bestAndWorst([season(1, [[8, 1]])], 5)).toBeNull();
+  });
+});
+
+describe('show average', () => {
+  it('averages the episodes with enough votes', () => {
+    const seasons = [
+      season(1, [
+        [8, 20],
+        [9, 20],
+        [2, 1],
+      ]),
+      season(2, [[7.25, 20]]),
+    ];
+
+    expect(showAverage(seasons, 5)).toEqual({ value: 8.08, count: 3 });
+    expect(showAverage(seasons, 100)).toBeNull();
   });
 });
 
