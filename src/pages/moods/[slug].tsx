@@ -70,7 +70,7 @@ export default function MoodPage({
       {types.length > 1 && (
         <nav
           aria-label="Films or shows"
-          className="mt-8 flex w-fit gap-0.5 rounded-full border border-white/10 bg-white/[.05] p-1"
+          className="sticky top-[76px] z-40 mt-8 flex w-fit gap-0.5 rounded-full border border-white/10 bg-ink/80 p-1 backdrop-blur-xl"
         >
           {types.map((option) => (
             <Link
