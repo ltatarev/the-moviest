@@ -7,74 +7,65 @@ import { HomeLayout } from '@modules/layout';
 import { Navbar } from '@modules/navbar';
 import { discoverMoods, type Mood } from '@lib/moods';
 import { MoodPills } from '@modules/moods';
+import { SearchField } from '@modules/search';
 import {
   AppPitch,
-  Hero,
   JsonLd,
   Rail,
   Reveal,
   SectionHeader,
   Seo,
 } from '@modules/ui';
+import Link from 'next/link';
 
 interface HomeProps {
   trendingMovies: Array<MovieType>;
-  trendingShows: Array<MovieType>;
   /** Read on the server, so the season is the same in the browser. */
   moods: Array<Mood>;
 }
 
-export default function Home({
-  trendingMovies,
-  trendingShows,
-  moods,
-}: HomeProps) {
-  const featured = trendingMovies.slice(0, 5);
-  const movies = trendingMovies.slice(5, 15);
-  const shows = trendingShows.slice(0, 10);
-
+/**
+ * The front page. Tier 1 is the way in: a mood or a title name. Then what
+ * is trending, then the app. The full browse lives on Discover.
+ */
+export default function Home({ trendingMovies, moods }: HomeProps) {
   return (
     <HomeLayout>
       <Seo path="/home" />
       <JsonLd id="site" data={getSiteJsonLd()} />
       <Navbar />
 
-      <Hero items={featured} type="movie" eyebrow="Trending now" />
+      <Reveal as="header" className="pt-10 sm:pt-20">
+        <h1 className="max-w-[860px] font-display text-[40px] font-bold leading-[1.02] tracking-[-.035em] sm:text-6xl lg:text-[84px]">
+          What do you feel like tonight?
+        </h1>
+        <p className="mt-5 max-w-[560px] text-[17px] leading-relaxed text-dim">
+          Start from a mood, or look up a film or show for where to watch it and
+          how its episodes rate.
+        </p>
 
-      <section className="mt-20">
-        <Reveal>
-          <SectionHeader
-            eyebrow="This week"
-            title="Trending now"
-            moreHref="/discover"
-          />
-        </Reveal>
-        <Rail items={movies} type="movie" ranked />
-      </section>
-
-      <section className="mt-20">
-        <Reveal>
-          <SectionHeader
-            eyebrow="On the small screen"
-            title="Popular on TV"
-            moreHref="/discover"
-          />
-        </Reveal>
-        <Rail items={shows} type="tv" />
-      </section>
-
-      <section className="mt-20">
-        <Reveal>
-          <SectionHeader
-            eyebrow="No idea what to watch"
-            title="In the mood for…"
-            moreLabel="All moods"
-            moreHref="/moods"
-          />
-        </Reveal>
-        <Reveal delay={60}>
+        <div className="mt-9">
           <MoodPills moods={moods} />
+          <Link
+            href="/moods"
+            className="mt-4 inline-block text-[13px] font-semibold text-dim transition-colors duration-200 ease-silk hover:text-accent-soft"
+          >
+            All moods
+          </Link>
+        </div>
+
+        <SearchField className="mt-8 max-w-[560px]" />
+      </Reveal>
+
+      <section className="mt-20">
+        <Reveal>
+          <SectionHeader
+            title="Trending this week"
+            moreLabel="More on Discover"
+            moreHref="/discover"
+          />
         </Reveal>
+        <Rail items={trendingMovies} type="movie" ranked />
       </section>
 
       <section className="mt-20">
@@ -88,15 +79,11 @@ export default function Home({
 
 export async function getServerSideProps({ res }: GetServerSidePropsContext) {
   setPublicPageCache(res);
-  const [trendingMovies, trendingShows] = await Promise.all([
-    fetchResults(getTrendingEndpoint('movie')),
-    fetchResults(getTrendingEndpoint('tv')),
-  ]);
+  const trendingMovies = await fetchResults(getTrendingEndpoint('movie'));
 
   return {
     props: {
-      trendingMovies,
-      trendingShows,
+      trendingMovies: trendingMovies.slice(0, 10),
       moods: discoverMoods(new Date()),
     },
   };

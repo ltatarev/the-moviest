@@ -89,18 +89,19 @@ export default function Discover({
 
       <RegionalSections initial={regional} />
 
+      {/* The long tail of the page: Tier 3 (DESIGN.md). */}
       {anniversaries.length > 0 && (
-        <section className="mt-20">
+        <section className="mt-12">
           <Reveal>
-            <SectionHeader eyebrow="This month" title="Birthdays" />
+            <SectionHeader tier="tail" title="Birthdays this month" />
           </Reveal>
           <Anniversaries items={anniversaries} />
         </section>
       )}
 
-      <section className="mt-20">
+      <section className="mt-12">
         <Reveal>
-          <SectionHeader eyebrow="The canon" title="Top rated of all time" />
+          <SectionHeader tier="tail" title="Top rated of all time" />
         </Reveal>
         <Rail items={topRated} type="movie" />
       </section>

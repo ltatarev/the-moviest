@@ -105,13 +105,10 @@ export function RegionalSections({ initial }: RegionalSectionsProps) {
       )}
     >
       {data.inCinemas.length > 0 && (
-        <section className="mt-20">
+        <section className="mt-12">
           <Reveal className="flex flex-wrap items-end justify-between gap-x-6">
-            <SectionHeader
-              eyebrow="In cinemas"
-              title={`Playing now in ${where}`}
-            />
-            <div className="mb-7">
+            <SectionHeader tier="tail" title={`Playing now in ${where}`} />
+            <div className="mb-4">
               <RegionSelect
                 value={data.region}
                 regions={WATCH_REGIONS}
@@ -125,18 +122,15 @@ export function RegionalSections({ initial }: RegionalSectionsProps) {
       )}
 
       {data.services.length > 0 && (
-        <section className="mt-20">
+        <section className="mt-12">
           <Reveal>
-            <SectionHeader
-              eyebrow="On your services"
-              title={`Streaming now in ${where}`}
-            />
+            <SectionHeader tier="tail" title={`Streaming now in ${where}`} />
           </Reveal>
 
           <div
             role="group"
             aria-label="Streaming service"
-            className="-mt-2 mb-8 flex flex-wrap gap-2.5"
+            className="mb-6 flex flex-wrap gap-2.5"
           >
             {data.services.map((item) => (
               <button
