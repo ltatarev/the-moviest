@@ -33,7 +33,7 @@ The site uses the same moods as the Moviest app, so a visitor can start from how
 
 ## Capabilities and Constraints
 
-- Public routes: home, Discover, Moods (`/moods`, `/moods/[slug]`), film pages (`/movie/[id]`), show pages (`/tv/[id]`), episode ratings (`/tv/[id]/episodes`), search (`/search`, not indexed). The root `/` redirects to `/home`.
+- Public routes: home (`/home`, browse what is on now: trending, popular, in cinemas, streaming, birthdays, top rated), Discover (`/discover`, find something: title search and moods; `?q=` results are not indexed), Moods (`/moods`, `/moods/[slug]`), film pages (`/movie/[id]`), show pages (`/tv/[id]`), episode ratings (`/tv/[id]/episodes`). The root `/` redirects to `/home`, and `/search` redirects to `/discover`.
 - Data comes from TMDB. Where-to-watch data comes through TMDB.
 - No accounts, no sign-in, no personal data on the public site. Personal app features (watchlists, Up next, recommendations) appear only as App Store prompts.
 - "Track in Moviest" links go to the App Store, not to a bare `moviest://` link.

@@ -171,7 +171,7 @@ export default function Episodes({
       <div className="pt-8">
         <Breadcrumb
           items={[
-            { label: 'Discover', href: '/discover' },
+            { label: 'Home', href: '/home' },
             { label: title, href: `/tv/${showId}` },
             { label: 'Episode ratings' },
           ]}

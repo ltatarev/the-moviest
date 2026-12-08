@@ -62,14 +62,7 @@ export function TitleDetail({ detail }: { detail: TitleDetailType }) {
 
       <div className="pt-24 sm:pt-[200px] lg:pt-[280px]">
         <Breadcrumb
-          items={[
-            { label: 'Discover', href: '/discover' },
-            {
-              label: type === 'tv' ? 'TV shows' : 'Movies',
-              href: '/discover',
-            },
-            { label: title },
-          ]}
+          items={[{ label: 'Home', href: '/home' }, { label: title }]}
         />
       </div>
 

@@ -17,6 +17,8 @@ const nextConfig = {
       // No splash: a visit to the root goes straight to the home page.
       // Temporary, so the root can get its own page again later.
       { source: '/', destination: '/home', permanent: false },
+      // Search moved into Discover. The query string carries over.
+      { source: '/search', destination: '/discover', permanent: false },
     ];
   },
   experimental: {

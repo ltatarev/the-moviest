@@ -9,12 +9,14 @@ type SearchFieldProps = {
   onChange?: (value: string) => void;
   inputRef?: Ref<HTMLInputElement>;
   autoFocus?: boolean;
+  /** The taller field at the top of Discover. */
+  large?: boolean;
   className?: string;
 };
 
 /**
- * The search box. It is a real GET form to `/search`, so Enter works without
- * JavaScript too.
+ * The search box. It is a real GET form to Discover, the search page, so
+ * Enter works without JavaScript too.
  */
 export function SearchField({
   value,
@@ -22,11 +24,12 @@ export function SearchField({
   onChange,
   inputRef,
   autoFocus,
+  large = false,
   className,
 }: SearchFieldProps) {
   return (
     <form
-      action="/search"
+      action="/discover"
       method="get"
       role="search"
       className={cn(
@@ -51,7 +54,10 @@ export function SearchField({
         autoComplete="off"
         enterKeyHint="search"
         placeholder="Search films and shows"
-        className="h-12 min-w-0 flex-1 bg-transparent text-[16px] text-chalk placeholder:text-dimmer focus:outline-none"
+        className={cn(
+          'min-w-0 flex-1 bg-transparent text-chalk placeholder:text-dimmer focus:outline-none',
+          large ? 'h-14 text-[17px] sm:h-16 sm:text-lg' : 'h-12 text-[16px]',
+        )}
       />
     </form>
   );

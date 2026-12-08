@@ -1,19 +1,9 @@
-import { normalizeQuery } from '@lib/search';
-import type { SearchResult } from '@lib/studio/types';
 import { Close, Search } from '@modules/ui/Icons';
 import { useRouter } from 'next/router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SearchField } from './SearchField';
-import { SearchResults } from './SearchResults';
-
-/** Wait for a pause in typing before a request. */
-const DEBOUNCE_MS = 250;
-
-type State =
-  | { kind: 'idle' }
-  | { kind: 'loading' }
-  | { kind: 'done'; results: Array<SearchResult> }
-  | { kind: 'failed' };
+import { SearchStatus } from './SearchStatus';
+import { useTitleSearch } from './useTitleSearch';
 
 /**
  * The search button in the navbar and the search it opens. A native dialog
@@ -24,7 +14,6 @@ export function SearchDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
-  const [state, setState] = useState<State>({ kind: 'idle' });
 
   const open = useCallback(() => {
     dialog.current?.showModal();
@@ -53,45 +42,7 @@ export function SearchDialog() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open]);
 
-  const normalized = normalizeQuery(query);
-
-  useEffect(() => {
-    if (!normalized) {
-      return;
-    }
-
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      // Keep the last results on screen while the next ones load.
-      setState((last) => (last.kind === 'done' ? last : { kind: 'loading' }));
-
-      try {
-        const response = await fetch(
-          `/api/search?q=${encodeURIComponent(normalized)}`,
-          { signal: controller.signal },
-        );
-
-        if (!response.ok) {
-          throw new Error(`Search answered ${response.status}`);
-        }
-
-        setState({ kind: 'done', results: await response.json() });
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error(error);
-          setState({ kind: 'failed' });
-        }
-      }
-    }, DEBOUNCE_MS);
-
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [normalized]);
-
-  // An empty or short query shows the hint, whatever the last request said.
-  const shown: State = normalized ? state : { kind: 'idle' };
+  const state = useTitleSearch(query);
 
   return (
     <>
@@ -134,28 +85,12 @@ export function SearchDialog() {
             </button>
           </div>
 
-          <div aria-live="polite" className="mt-4 min-h-0 overflow-y-auto">
-            {shown.kind === 'idle' && (
-              <p className="px-1 py-3 text-[14px] text-dim">
-                Type a film or show name.
-              </p>
-            )}
-            {shown.kind === 'loading' && (
-              <p className="px-1 py-3 text-[14px] text-dim">Searching…</p>
-            )}
-            {shown.kind === 'failed' && (
-              <p className="px-1 py-3 text-[14px] text-dim">
-                Search is not available now. Try again in a moment.
-              </p>
-            )}
-            {shown.kind === 'done' &&
-              (shown.results.length > 0 ? (
-                <SearchResults results={shown.results} onPick={close} />
-              ) : (
-                <p className="px-1 py-3 text-[14px] text-dim">
-                  {`No films or shows match “${normalized}”.`}
-                </p>
-              ))}
+          <div className="mt-4 min-h-0 overflow-y-auto">
+            <SearchStatus
+              state={state}
+              hint="Type a film or show name."
+              onPick={close}
+            />
           </div>
         </div>
       </dialog>

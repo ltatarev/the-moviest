@@ -1,156 +1,183 @@
 import type { GetServerSidePropsContext } from 'next';
-import { type Anniversary, fetchAnniversaries } from '@lib/anniversaries';
 import { setPublicPageCache } from '@lib/cache';
-import { discoverMoods, type Mood } from '@lib/moods';
-import { fetchRegionalData, type RegionalData } from '@lib/regional';
-import { fetchResults, getListEndpoint, getTrendingEndpoint } from '@lib/tmdb';
-import type { MovieType } from '@lib/types';
-import {
-  Anniversaries,
-  AppCard,
-  PopularSection,
-  RegionalSections,
-  TrendingBoard,
-} from '@modules/discover';
+import { getTitle, getYear } from '@lib/format';
+import { moodsInSeason, type Mood } from '@lib/moods';
+import { normalizeQuery } from '@lib/search';
+import { searchTitles } from '@lib/studio/tmdb';
+import type { SearchResult } from '@lib/studio/types';
+import { fetchResults, getListEndpoint } from '@lib/tmdb';
 import { HomeLayout } from '@modules/layout';
 import { MoodPills } from '@modules/moods';
 import { Navbar } from '@modules/navbar';
-import { Hero, Rail, Reveal, SectionHeader, Seo } from '@modules/ui';
+import {
+  type InitialSearch,
+  SearchField,
+  SearchResults,
+  SearchStatus,
+  useTitleSearch,
+} from '@modules/search';
+import { Reveal, SectionHeader, Seo } from '@modules/ui';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
 
-interface DiscoverProps {
-  featured: Array<MovieType>;
-  trending: Array<MovieType>;
-  popularMovies: Array<MovieType>;
-  popularShows: Array<MovieType>;
+type DiscoverProps = {
+  /** The `?q=` query, or an empty string. */
+  query: string;
+  /** Results the server found for `?q=`, so the page works without scripts. */
+  initial: InitialSearch | null;
+  failed: boolean;
   moods: Array<Mood>;
-  regional: RegionalData;
-  anniversaries: Array<Anniversary>;
-  topRated: Array<MovieType>;
-}
+  popularShows: Array<SearchResult>;
+};
 
 /**
- * The web version of Discover in the app, in the app's order. The sections
- * that read the user's library stay in the app: the app card says so.
+ * Discover is where you look for something: a title by name, or a mood.
+ * The front page is for browsing what is on now.
  */
 export default function Discover({
-  featured,
-  trending,
-  popularMovies,
-  popularShows,
+  query: initialQuery,
+  initial,
+  failed,
   moods,
-  regional,
-  anniversaries,
-  topRated,
+  popularShows,
 }: DiscoverProps) {
+  const router = useRouter();
+  const [query, setQuery] = useState(initialQuery);
+  const state = useTitleSearch(query, initial);
+  const normalized = normalizeQuery(query);
+
+  // Keep the query in the address, so Back returns to the same results.
+  useEffect(() => {
+    const current = typeof router.query.q === 'string' ? router.query.q : '';
+    const next = normalized ?? '';
+
+    if (current === next) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      router.replace(
+        next ? { pathname: '/discover', query: { q: next } } : '/discover',
+        undefined,
+        { shallow: true, scroll: false },
+      );
+    }, 400);
+
+    return () => window.clearTimeout(timer);
+  }, [normalized, router]);
+
   return (
     <HomeLayout>
       <Seo
         title="Discover"
         path="/discover"
-        description="What to watch next: this week's trending films and shows, what is popular, films by mood, what is in cinemas and the top-rated films of all time."
+        description="Find a film or show: where to watch it, how its episodes rate, or what fits your mood tonight."
+        noIndex={Boolean(initialQuery)}
       />
 
       <Navbar />
 
-      <Hero items={featured} type="movie" eyebrow="Trending today" />
+      <Reveal
+        as="header"
+        className="mx-auto w-full max-w-[760px] pt-8 sm:pt-16"
+      >
+        <h1 className="font-display text-[40px] font-bold leading-[1.02] tracking-[-.035em] sm:text-6xl">
+          Find something to watch
+        </h1>
+        <p className="mt-4 max-w-[560px] text-[17px] leading-relaxed text-dim">
+          Look up a film or show for where to watch it and how its episodes
+          rate. No title in mind? Start from a mood.
+        </p>
 
-      <section className="mt-20">
-        <Reveal>
-          <SectionHeader eyebrow="This week" title="Trending now" />
-        </Reveal>
-        <TrendingBoard items={trending} />
-      </section>
+        <SearchField value={query} onChange={setQuery} large className="mt-8" />
 
-      <div className="mt-20 grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
-        <div className="grid min-w-0 grid-cols-1 gap-20">
-          <PopularSection movies={popularMovies} shows={popularShows} />
+        <div className="mt-4">
+          <SearchStatus state={state} />
+          {/* Without scripts, the server's failure is the only answer. */}
+          {failed && state.kind === 'idle' && (
+            <p className="px-1 py-3 text-[14px] text-dim">
+              Search is not available now. Try again in a moment.
+            </p>
+          )}
+        </div>
+      </Reveal>
 
+      {state.kind === 'idle' && (
+        <div className="mx-auto w-full max-w-[760px]">
           {moods.length > 0 && (
-            <section>
+            <section className="mt-12">
               <Reveal>
-                <SectionHeader
-                  eyebrow="No idea what to watch"
-                  title="In the mood for…"
-                  moreLabel="All moods"
-                  moreHref="/moods"
-                />
+                <SectionHeader title="Start from a mood" />
               </Reveal>
               <Reveal delay={60}>
                 <MoodPills moods={moods} />
+                <Link
+                  href="/moods"
+                  className="mt-4 inline-block text-[13px] font-semibold text-dim transition-colors duration-200 ease-silk hover:text-accent-soft"
+                >
+                  All moods, with pictures
+                </Link>
               </Reveal>
             </section>
           )}
+
+          {popularShows.length > 0 && (
+            <section className="mt-12">
+              <Reveal>
+                <SectionHeader
+                  tier="tail"
+                  title="Episode ratings for popular shows"
+                />
+              </Reveal>
+              <SearchResults results={popularShows} />
+            </section>
+          )}
         </div>
-
-        <Reveal className="lg:sticky lg:top-24">
-          <AppCard />
-        </Reveal>
-      </div>
-
-      <RegionalSections initial={regional} />
-
-      {/* The long tail of the page: Tier 3 (DESIGN.md). */}
-      {anniversaries.length > 0 && (
-        <section className="mt-12">
-          <Reveal>
-            <SectionHeader tier="tail" title="Birthdays this month" />
-          </Reveal>
-          <Anniversaries items={anniversaries} />
-        </section>
       )}
-
-      <section className="mt-12">
-        <Reveal>
-          <SectionHeader tier="tail" title="Top rated of all time" />
-        </Reveal>
-        <Rail items={topRated} type="movie" />
-      </section>
     </HomeLayout>
   );
 }
 
-function isTitle(item: MovieType): boolean {
-  return item.media_type === 'movie' || item.media_type === 'tv';
-}
-
-export async function getServerSideProps({ res }: GetServerSidePropsContext) {
-  setPublicPageCache(res);
+export async function getServerSideProps({
+  query,
+  res,
+}: GetServerSidePropsContext) {
   const now = new Date();
-  const [
-    today,
-    week,
-    popularMovies,
-    popularShows,
-    regional,
-    anniversaries,
-    topRated,
-  ] = await Promise.all([
-    fetchResults(getTrendingEndpoint('all', 'day')),
-    fetchResults(getTrendingEndpoint('all')),
-    fetchResults(getListEndpoint('movie', 'popular')),
+  const q = normalizeQuery(query.q);
+  const [popular, search] = await Promise.all([
     fetchResults(getListEndpoint('tv', 'popular')),
-    fetchRegionalData(),
-    fetchAnniversaries(now),
-    fetchResults(getListEndpoint('movie', 'top_rated')),
+    q
+      ? searchTitles(q, 'multi').then(
+          (results) => ({ results, failed: false }),
+          (error) => {
+            console.error('Search failed', error);
+
+            return { results: null, failed: true };
+          },
+        )
+      : null,
   ]);
-  const trending = week.filter(isTitle).slice(0, 5);
-  const onBoard = new Set(trending.map((item) => item.id));
-  // The hero is today's list without the titles the weekly board shows.
-  const featured = today
-    .filter((item) => isTitle(item) && item.backdrop_path)
-    .filter((item) => !onBoard.has(item.id))
-    .slice(0, 5);
+
+  setPublicPageCache(res);
+
+  const popularShows: Array<SearchResult> = popular.slice(0, 6).map((show) => ({
+    id: Number(show.id),
+    media: 'tv',
+    title: getTitle(show),
+    originalTitle: null,
+    year: getYear(show) || null,
+    posterPath: show.poster_path ?? null,
+  }));
 
   return {
     props: {
-      featured,
-      trending,
-      popularMovies: popularMovies.slice(0, 6),
-      popularShows: popularShows.slice(0, 6),
-      moods: discoverMoods(now),
-      regional,
-      anniversaries,
-      topRated: topRated.slice(0, 10),
+      query: q ?? '',
+      initial:
+        q && search?.results ? { query: q, results: search.results } : null,
+      failed: Boolean(search?.failed),
+      moods: moodsInSeason(now),
+      popularShows,
     },
   };
 }

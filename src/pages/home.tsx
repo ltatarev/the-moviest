@@ -1,90 +1,155 @@
 import type { GetServerSidePropsContext } from 'next';
+import { type Anniversary, fetchAnniversaries } from '@lib/anniversaries';
 import { setPublicPageCache } from '@lib/cache';
 import { getSiteJsonLd } from '@lib/jsonLd';
-import { fetchResults, getTrendingEndpoint } from '@lib/tmdb';
-import { MovieType } from '@lib/types';
-import { HomeLayout } from '@modules/layout';
-import { Navbar } from '@modules/navbar';
 import { discoverMoods, type Mood } from '@lib/moods';
-import { MoodPills } from '@modules/moods';
-import { SearchField } from '@modules/search';
+import { fetchRegionalData, type RegionalData } from '@lib/regional';
+import { fetchResults, getListEndpoint, getTrendingEndpoint } from '@lib/tmdb';
+import type { MovieType } from '@lib/types';
 import {
-  AppPitch,
-  JsonLd,
-  Rail,
-  Reveal,
-  SectionHeader,
-  Seo,
-} from '@modules/ui';
-import Link from 'next/link';
+  Anniversaries,
+  AppCard,
+  PopularSection,
+  RegionalSections,
+  TrendingBoard,
+} from '@modules/discover';
+import { HomeLayout } from '@modules/layout';
+import { MoodPills } from '@modules/moods';
+import { Navbar } from '@modules/navbar';
+import { Hero, JsonLd, Rail, Reveal, SectionHeader, Seo } from '@modules/ui';
 
 interface HomeProps {
-  trendingMovies: Array<MovieType>;
-  /** Read on the server, so the season is the same in the browser. */
+  featured: Array<MovieType>;
+  trending: Array<MovieType>;
+  popularMovies: Array<MovieType>;
+  popularShows: Array<MovieType>;
   moods: Array<Mood>;
+  regional: RegionalData;
+  anniversaries: Array<Anniversary>;
+  topRated: Array<MovieType>;
 }
 
 /**
- * The front page. Tier 1 is the way in: a mood or a title name. Then what
- * is trending, then the app. The full browse lives on Discover.
+ * The front page: a newspaper of what is on now. Trending first, then what is
+ * popular, in cinemas and streaming, then the long tail. The sections that
+ * read the user's library stay in the app: the app card says so.
  */
-export default function Home({ trendingMovies, moods }: HomeProps) {
+export default function Home({
+  featured,
+  trending,
+  popularMovies,
+  popularShows,
+  moods,
+  regional,
+  anniversaries,
+  topRated,
+}: HomeProps) {
   return (
     <HomeLayout>
       <Seo path="/home" />
       <JsonLd id="site" data={getSiteJsonLd()} />
+
       <Navbar />
 
-      <Reveal as="header" className="pt-10 sm:pt-20">
-        <h1 className="max-w-[860px] font-display text-[40px] font-bold leading-[1.02] tracking-[-.035em] sm:text-6xl lg:text-[84px]">
-          What do you feel like tonight?
-        </h1>
-        <p className="mt-5 max-w-[560px] text-[17px] leading-relaxed text-dim">
-          Start from a mood, or look up a film or show for where to watch it and
-          how its episodes rate.
-        </p>
-
-        <div className="mt-9">
-          <MoodPills moods={moods} />
-          <Link
-            href="/moods"
-            className="mt-4 inline-block text-[13px] font-semibold text-dim transition-colors duration-200 ease-silk hover:text-accent-soft"
-          >
-            All moods
-          </Link>
-        </div>
-
-        <SearchField className="mt-8 max-w-[560px]" />
-      </Reveal>
+      <Hero items={featured} type="movie" eyebrow="Trending today" />
 
       <section className="mt-20">
         <Reveal>
-          <SectionHeader
-            title="Trending this week"
-            moreLabel="More on Discover"
-            moreHref="/discover"
-          />
+          <SectionHeader eyebrow="This week" title="Trending now" />
         </Reveal>
-        <Rail items={trendingMovies} type="movie" ranked />
+        <TrendingBoard items={trending} />
       </section>
 
-      <section className="mt-20">
-        <Reveal>
-          <AppPitch />
+      <div className="mt-20 grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+        <div className="grid min-w-0 grid-cols-1 gap-20">
+          <PopularSection movies={popularMovies} shows={popularShows} />
+
+          {moods.length > 0 && (
+            <section>
+              <Reveal>
+                <SectionHeader
+                  eyebrow="No idea what to watch"
+                  title="In the mood for…"
+                  moreLabel="All moods"
+                  moreHref="/moods"
+                />
+              </Reveal>
+              <Reveal delay={60}>
+                <MoodPills moods={moods} />
+              </Reveal>
+            </section>
+          )}
+        </div>
+
+        <Reveal className="lg:sticky lg:top-24">
+          <AppCard />
         </Reveal>
+      </div>
+
+      <RegionalSections initial={regional} />
+
+      {/* The long tail of the page: Tier 3 (DESIGN.md). */}
+      {anniversaries.length > 0 && (
+        <section className="mt-12">
+          <Reveal>
+            <SectionHeader tier="tail" title="Birthdays this month" />
+          </Reveal>
+          <Anniversaries items={anniversaries} />
+        </section>
+      )}
+
+      <section className="mt-12">
+        <Reveal>
+          <SectionHeader tier="tail" title="Top rated of all time" />
+        </Reveal>
+        <Rail items={topRated} type="movie" />
       </section>
     </HomeLayout>
   );
 }
 
+function isTitle(item: MovieType): boolean {
+  return item.media_type === 'movie' || item.media_type === 'tv';
+}
+
 export async function getServerSideProps({ res }: GetServerSidePropsContext) {
   setPublicPageCache(res);
-  const trendingMovies = await fetchResults(getTrendingEndpoint('movie'));
+  const now = new Date();
+  const [
+    today,
+    week,
+    popularMovies,
+    popularShows,
+    regional,
+    anniversaries,
+    topRated,
+  ] = await Promise.all([
+    fetchResults(getTrendingEndpoint('all', 'day')),
+    fetchResults(getTrendingEndpoint('all')),
+    fetchResults(getListEndpoint('movie', 'popular')),
+    fetchResults(getListEndpoint('tv', 'popular')),
+    fetchRegionalData(),
+    fetchAnniversaries(now),
+    fetchResults(getListEndpoint('movie', 'top_rated')),
+  ]);
+  const trending = week.filter(isTitle).slice(0, 5);
+  const onBoard = new Set(trending.map((item) => item.id));
+  // The hero is today's list without the titles the weekly board shows.
+  const featured = today
+    .filter((item) => isTitle(item) && item.backdrop_path)
+    .filter((item) => !onBoard.has(item.id))
+    .slice(0, 5);
 
   return {
     props: {
-      trendingMovies: trendingMovies.slice(0, 10),
-      moods: discoverMoods(new Date()),
+      featured,
+      trending,
+      popularMovies: popularMovies.slice(0, 6),
+      popularShows: popularShows.slice(0, 6),
+      moods: discoverMoods(now),
+      regional,
+      anniversaries,
+      topRated: topRated.slice(0, 10),
     },
   };
 }

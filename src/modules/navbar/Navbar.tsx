@@ -1,6 +1,7 @@
 import cn from 'classnames';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { SearchDialog } from '@modules/search';
 import { NavLink } from './NavLink';
@@ -11,6 +12,9 @@ const ROUTES = [
 ];
 
 export function Navbar() {
+  const router = useRouter();
+  // Discover is the search page, so the search button would repeat it.
+  const isDiscover = router.pathname === '/discover';
   const [scrolled, setScrolled] = useState(false);
 
   // Condense the bar into a floating glass pill once the page starts moving.
@@ -64,7 +68,7 @@ export function Navbar() {
             <NavLink key={item.route} {...item} />
           ))}
         </nav>
-        <SearchDialog />
+        {!isDiscover && <SearchDialog />}
       </div>
     </header>
   );
