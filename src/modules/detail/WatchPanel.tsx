@@ -1,6 +1,4 @@
-import { getImageSrc } from '@lib/tmdb';
 import {
-  DEFAULT_WATCH_REGION,
   getWatchSentence,
   isWatchRegion,
   OFFER_KINDS,
@@ -11,12 +9,9 @@ import {
 } from '@lib/watch';
 import { ArrowRight } from '@modules/ui/Icons';
 import { RegionSelect } from '@modules/ui/RegionSelect';
-import {
-  savePreferredRegion,
-  usePreferredRegion,
-} from '@modules/ui/watchRegion';
-import Image from 'next/image';
+import { savePreferredRegion, useWatchRegion } from '@modules/ui/watchRegion';
 import { useState } from 'react';
+import { ProviderChip } from './ProviderChip';
 
 type WatchPanelProps = {
   watch: WatchRegions;
@@ -29,15 +24,11 @@ type WatchPanelProps = {
  */
 export function WatchPanel({ watch }: WatchPanelProps) {
   const available = WATCH_REGIONS.filter((region) => watch[region]);
-  const fallback = watch[DEFAULT_WATCH_REGION]
-    ? DEFAULT_WATCH_REGION
-    : available[0];
-  // The server and the first browser render use the fallback, so hydration
-  // matches. Then the browser reads the saved or language region.
-  const preferred = usePreferredRegion();
+  // The chosen region holds when storage is blocked and the saved region
+  // cannot change.
+  const shown = useWatchRegion(watch);
   const [chosen, setChosen] = useState<WatchRegion | null>(null);
-  const region =
-    chosen ?? (preferred && watch[preferred] ? preferred : fallback);
+  const region = chosen ?? shown;
 
   if (!region) {
     return null;
@@ -78,29 +69,9 @@ export function WatchPanel({ watch }: WatchPanelProps) {
               </dt>
               <dd>
                 <ul className="flex flex-wrap gap-2">
-                  {offers?.[kind].map((provider) => {
-                    const logo = getImageSrc(provider.logoPath, 'w92');
-
-                    return (
-                      <li
-                        key={provider.id}
-                        className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[.05] py-1 pl-1 pr-3.5 text-[13px] font-medium"
-                      >
-                        {logo ? (
-                          <Image
-                            src={logo}
-                            alt=""
-                            width={26}
-                            height={26}
-                            className="rounded-full"
-                          />
-                        ) : (
-                          <span className="h-[26px] w-[26px] rounded-full bg-white/10" />
-                        )}
-                        {provider.name}
-                      </li>
-                    );
-                  })}
+                  {offers?.[kind].map((provider) => (
+                    <ProviderChip key={provider.id} provider={provider} />
+                  ))}
                 </ul>
               </dd>
             </div>

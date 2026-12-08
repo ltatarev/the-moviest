@@ -1,4 +1,10 @@
-import { isWatchRegion, type WatchRegion } from '@lib/watch';
+import {
+  DEFAULT_WATCH_REGION,
+  isWatchRegion,
+  WATCH_REGIONS,
+  type WatchRegion,
+  type WatchRegions,
+} from '@lib/watch';
 import { useSyncExternalStore } from 'react';
 
 /**
@@ -53,4 +59,24 @@ export function savePreferredRegion(region: WatchRegion): void {
   }
 
   window.dispatchEvent(new Event(EVENT));
+}
+
+/**
+ * The region to show for a title: the viewer's region when it has offers,
+ * else the default region, else the first region with offers. Null when the
+ * title has no offers. The server and the first browser render skip the
+ * viewer's region, so hydration matches.
+ */
+export function useWatchRegion(watch: WatchRegions): WatchRegion | null {
+  const preferred = usePreferredRegion();
+
+  if (preferred && watch[preferred]) {
+    return preferred;
+  }
+
+  if (watch[DEFAULT_WATCH_REGION]) {
+    return DEFAULT_WATCH_REGION;
+  }
+
+  return WATCH_REGIONS.find((region) => watch[region]) ?? null;
 }
