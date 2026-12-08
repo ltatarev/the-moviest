@@ -1,4 +1,5 @@
-import { formatCount } from '@lib/format';
+import cn from 'classnames';
+import { formatCount, formatRuntime } from '@lib/format';
 import { getImageSrc } from '@lib/tmdb';
 import { TitleDetailType } from '@lib/types';
 import {
@@ -32,7 +33,9 @@ export function TitleDetail({ detail }: { detail: TitleDetailType }) {
     posterPath,
     backdropPath,
     year,
-    length,
+    runtimeMinutes,
+    seasons,
+    episodes,
     genres,
     score,
     votes,
@@ -43,9 +46,25 @@ export function TitleDetail({ detail }: { detail: TitleDetailType }) {
     watch,
   } = detail;
 
-  const meta = [year, length, genres.slice(0, 3).join(', ')]
-    .filter(Boolean)
-    .join(' · ');
+  const isTv = type === 'tv';
+  const genreLine = genres.slice(0, 3).join(' · ');
+  // The facts a visitor checks at a glance. A fact TMDB has no value for is
+  // left out, so the line never shows an empty slot.
+  const glance = [
+    { label: isTv ? 'First aired' : 'Released', value: year },
+    {
+      label: seasons === 1 ? 'Season' : 'Seasons',
+      value: seasons ? String(seasons) : '',
+    },
+    {
+      label: episodes === 1 ? 'Episode' : 'Episodes',
+      value: episodes ? String(episodes) : '',
+    },
+    {
+      label: isTv ? 'Per episode' : 'Runtime',
+      value: formatRuntime(runtimeMinutes ?? undefined),
+    },
+  ].filter((fact) => fact.value);
   const hasWatch = Object.keys(watch).length > 0;
   const poster = (sizes: string) => (
     <div className="relative aspect-[2/3] overflow-hidden rounded-card border border-white/[.14] shadow-[0_40px_80px_-30px_rgba(0,0,0,.9)]">
@@ -108,26 +127,47 @@ export function TitleDetail({ detail }: { detail: TitleDetailType }) {
               <h1 className="text-balance font-display text-[32px] font-bold leading-[1.02] tracking-[-.035em] sm:text-5xl lg:text-[68px]">
                 {title}
               </h1>
-              {meta && (
+              {genreLine && (
                 <p className="mt-3 text-[14px] text-chalk/80 sm:text-[15px]">
-                  {meta}
+                  {genreLine}
                 </p>
               )}
             </div>
           </div>
 
-          {score !== null && (
-            <div className="mt-5 flex items-center gap-3">
-              <ScoreRing score={score} size="sm" />
-              <p className="text-[13px] leading-snug text-dim">
-                <b className="block text-[14px] font-semibold text-chalk">
-                  User score
-                </b>
-                {votes > 0
-                  ? `${formatCount(votes)} ${votes === 1 ? 'rating' : 'ratings'} on TMDB`
-                  : 'Not rated yet'}
-              </p>
-            </div>
+          {/* The glance line: the score first, then the plain facts. */}
+          {(score !== null || glance.length > 0) && (
+            <dl className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 sm:gap-x-9">
+              {score !== null && (
+                <div className="grid basis-full grid-cols-[auto_1fr] items-center gap-x-3 sm:basis-auto">
+                  <dt className="col-start-2 row-start-1 self-end text-[15px] font-semibold leading-tight text-chalk">
+                    User score
+                  </dt>
+                  <dd className="col-start-1 row-span-2 row-start-1">
+                    <ScoreRing score={score} size="sm" />
+                  </dd>
+                  <dd className="col-start-2 mt-0.5 self-start text-[12px] tabular-nums text-dim">
+                    {votes > 0
+                      ? `${formatCount(votes)} ${votes === 1 ? 'rating' : 'ratings'} on TMDB`
+                      : 'Not rated yet'}
+                  </dd>
+                </div>
+              )}
+              {glance.map((fact, index) => (
+                <div
+                  key={fact.label}
+                  className={cn(
+                    'flex flex-col-reverse sm:border-white/[.12]',
+                    (index > 0 || score !== null) && 'sm:border-l sm:pl-9',
+                  )}
+                >
+                  <dt className="mt-0.5 text-[12px] text-dim">{fact.label}</dt>
+                  <dd className="font-display text-[19px] font-semibold leading-tight tabular-nums text-chalk">
+                    {fact.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
           )}
 
           {/* The answer and what to do next, in one panel. */}
