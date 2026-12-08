@@ -36,27 +36,29 @@ export function WatchSummary({ watch, panelHref }: WatchSummaryProps) {
 
   return (
     <div>
-      <p className="text-[13px] text-dim">
-        <b className="font-semibold text-chalk">{OFFER_LABELS[kind]}</b>
-        {` in ${regionInSentence(region)}`}
-        <span className="text-dimmer"> · data from JustWatch</span>
-      </p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <p className="text-[13px] text-dim">
+          <b className="font-semibold text-chalk">{OFFER_LABELS[kind]}</b>
+          {` in ${regionInSentence(region)}`}
+          <span className="text-dimmer"> · data from JustWatch</span>
+        </p>
+        <a
+          href={panelHref}
+          className="group inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent-soft transition-colors duration-200 ease-silk hover:text-chalk"
+        >
+          All offers and regions
+          <ArrowRight
+            width={13}
+            height={13}
+            className="transition-transform duration-300 ease-silk group-hover:translate-x-1"
+          />
+        </a>
+      </div>
       <ul className="mt-3 flex flex-wrap gap-2">
         {providers.slice(0, SHOWN).map((provider) => (
           <ProviderChip key={provider.id} provider={provider} />
         ))}
       </ul>
-      <a
-        href={panelHref}
-        className="group mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-accent-soft transition-colors duration-200 ease-silk hover:text-chalk"
-      >
-        All offers and regions
-        <ArrowRight
-          width={13}
-          height={13}
-          className="transition-transform duration-300 ease-silk group-hover:translate-x-1"
-        />
-      </a>
     </div>
   );
 }
