@@ -26,7 +26,7 @@ import {
   Seo,
   TrackInAppButton,
 } from '@modules/ui';
-import { ArrowRight } from '@modules/ui/Icons';
+import { ArrowRight, ChevronRight } from '@modules/ui/Icons';
 import Link from 'next/link';
 
 type EpisodesProps = {
@@ -302,9 +302,11 @@ export default function Episodes({
             {faq.map((item) => (
               <details key={item.question} className="group px-5 py-4">
                 <summary className="cursor-pointer list-none text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
-                  <span className="mr-2 inline-block text-dimmer transition-transform duration-200 ease-silk group-open:rotate-90">
-                    ›
-                  </span>
+                  <ChevronRight
+                    width={14}
+                    height={14}
+                    className="mr-2 inline-block -translate-y-px text-dimmer transition-transform duration-200 ease-silk group-open:rotate-90"
+                  />
                   {item.question}
                 </summary>
                 <p className="mt-2 text-[14px] leading-relaxed text-dim">
