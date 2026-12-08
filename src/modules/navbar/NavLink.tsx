@@ -5,9 +5,6 @@ import cn from 'classnames';
 type NavLinkProps = {
   title: string;
   route: string;
-  /** Stacked full-width links inside the mobile drawer. */
-  block?: boolean;
-  onClick?: () => void;
 };
 
 type Route = {
@@ -22,28 +19,21 @@ function isRouteActive(link: string, router: Route) {
   return router.route.match(link);
 }
 
-export function NavLink({
-  title,
-  route,
-  block = false,
-  onClick,
-}: NavLinkProps) {
+export function NavLink({ title, route }: NavLinkProps) {
   const router = useRouter();
   const isActive = isRouteActive(route, router);
 
   const classNames = cn(
     'group/link relative text-sm transition-all duration-200 ease-silk',
     'hover:text-chalk',
-    block
-      ? 'flex w-full items-center rounded-2xl border border-white/5 px-5 py-3.5 text-base font-medium'
-      : 'rounded-full px-[18px] py-[9px] font-medium',
+    'rounded-full px-3.5 py-2 font-medium sm:px-[18px] sm:py-[9px]',
     isActive
       ? 'bg-white/[.13] font-semibold text-chalk'
       : 'text-dim hover:bg-white/[.06]',
   );
 
   return (
-    <Link href={route} className={classNames} onClick={onClick}>
+    <Link href={route} className={classNames}>
       {title}
       {/* Underline that grows out from the centre on hover. */}
       {!isActive && (
