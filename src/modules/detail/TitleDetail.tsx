@@ -43,7 +43,9 @@ export function TitleDetail({ detail }: { detail: TitleDetailType }) {
     watch,
   } = detail;
 
-  const factline = [year, length].filter(Boolean).join(' · ');
+  const meta = [year, length, genres.slice(0, 3).join(', ')]
+    .filter(Boolean)
+    .join(' · ');
   const hasWatch = Object.keys(watch).length > 0;
   const poster = (sizes: string) => (
     <div className="relative aspect-[2/3] overflow-hidden rounded-card border border-white/[.14] shadow-[0_40px_80px_-30px_rgba(0,0,0,.9)]">
@@ -56,114 +58,118 @@ export function TitleDetail({ detail }: { detail: TitleDetailType }) {
     </div>
   );
 
+  const actions = (
+    <div className="flex flex-wrap items-center gap-3">
+      {type === 'tv' && (
+        <Link
+          href={`/tv/${detail.id}/episodes`}
+          className="group inline-flex items-center gap-2.5 rounded-full bg-accent px-7 py-3.5 text-sm font-semibold text-white shadow-glow transition-all duration-200 ease-silk hover:-translate-y-0.5 hover:shadow-glow-strong"
+        >
+          Episode ratings
+          <ArrowRight
+            width={16}
+            height={16}
+            className="transition-transform duration-300 ease-silk group-hover:translate-x-1"
+          />
+        </Link>
+      )}
+      {/* The app is the next step, not the answer: it takes the coral
+          button only when the page has no answer to give first. */}
+      <TrackInAppButton
+        variant={type === 'tv' || hasWatch ? 'ghost' : 'primary'}
+        title={title}
+      />
+    </div>
+  );
+
   return (
     <>
       <TitleBackdrop path={backdropPath} title={title} />
 
-      <div className="pt-24 sm:pt-[200px] lg:pt-[280px]">
+      <div className="pt-24 sm:pt-[180px] lg:pt-[220px]">
         <Breadcrumb
           items={[{ label: 'Home', href: '/home' }, { label: title }]}
         />
       </div>
 
-      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12">
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-14">
         {/* On phones the poster sits small beside the title, so the answer
             below the title stays above the fold. */}
-        <Reveal className="hidden lg:block">{poster('300px')}</Reveal>
+        <Reveal className="hidden lg:block">{poster('280px')}</Reveal>
 
-        <Reveal delay={80}>
+        <Reveal delay={80} className="max-w-[720px]">
+          {/* Identity: who this is, in one block. */}
           <div className="flex items-end gap-4 sm:gap-6">
             <div className="w-[84px] flex-none sm:w-[120px] lg:hidden">
               {poster('120px')}
             </div>
 
             <div className="min-w-0">
-              <h1 className="font-display text-[30px] font-bold leading-[1.03] tracking-[-.035em] sm:text-5xl lg:text-[64px]">
+              <h1 className="text-balance font-display text-[32px] font-bold leading-[1.02] tracking-[-.035em] sm:text-5xl lg:text-[68px]">
                 {title}
               </h1>
-
-              {factline && (
-                <p className="mt-3 text-sm text-chalk/85">{factline}</p>
+              {meta && (
+                <p className="mt-3 text-[14px] text-chalk/80 sm:text-[15px]">
+                  {meta}
+                </p>
               )}
             </div>
           </div>
 
-          {tagline && (
-            <p className="mt-4 text-lg font-medium text-accent-soft">
-              {tagline}
-            </p>
-          )}
-
-          {hasWatch && (
-            <WatchSummary watch={watch} panelHref="#where-to-watch" />
-          )}
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            {type === 'tv' && (
-              <Link
-                href={`/tv/${detail.id}/episodes`}
-                className="group inline-flex items-center gap-2.5 rounded-full bg-accent px-7 py-3.5 text-sm font-semibold text-white shadow-glow transition-all duration-200 ease-silk hover:-translate-y-0.5 hover:shadow-glow-strong"
-              >
-                Episode ratings
-                <ArrowRight
-                  width={16}
-                  height={16}
-                  className="transition-transform duration-300 ease-silk group-hover:translate-x-1"
-                />
-              </Link>
-            )}
-            {/* The app is the next step, not the answer: it takes the coral
-                button only when the page has no answer to give first. */}
-            <TrackInAppButton
-              variant={type === 'tv' || hasWatch ? 'ghost' : 'primary'}
-              title={title}
-            />
-          </div>
-
           {score !== null && (
-            <div className="mt-7 flex w-fit items-center gap-6 rounded-card border border-white/10 bg-white/[.05] px-6 py-5">
-              <ScoreRing score={score} />
-              <div className="text-[13px] leading-relaxed text-dim">
-                <b className="block text-sm font-semibold text-chalk">
+            <div className="mt-5 flex items-center gap-3">
+              <ScoreRing score={score} size="sm" />
+              <p className="text-[13px] leading-snug text-dim">
+                <b className="block text-[14px] font-semibold text-chalk">
                   User score
                 </b>
                 {votes > 0
-                  ? `${formatCount(votes)} ${votes === 1 ? 'rating' : 'ratings'}`
+                  ? `${formatCount(votes)} ${votes === 1 ? 'rating' : 'ratings'} on TMDB`
                   : 'Not rated yet'}
-              </div>
+              </p>
             </div>
           )}
 
-          {genres.length > 0 && (
-            <ul className="mt-5 flex flex-wrap gap-2">
-              {genres.map((genre) => (
-                <li
-                  key={genre}
-                  className="rounded-full border border-white/10 bg-white/[.05] px-4 py-2 text-[13px] font-medium"
-                >
-                  {genre}
-                </li>
-              ))}
-            </ul>
+          {/* The answer and what to do next, in one panel. */}
+          {hasWatch ? (
+            <div className="mt-7 rounded-card border border-white/[.14] bg-white/[.06] backdrop-blur-md">
+              <div className="px-5 pb-5 pt-4 sm:px-6">
+                <WatchSummary watch={watch} panelHref="#where-to-watch" />
+              </div>
+              <div className="border-t border-white/10 px-5 py-4 sm:px-6">
+                {actions}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-7">{actions}</div>
           )}
 
-          {overview && (
-            <p className="mt-7 max-w-[680px] text-base leading-[1.75] text-white/80">
-              {overview}
-            </p>
+          {(tagline || overview) && (
+            <div className="mt-9">
+              {tagline && (
+                <p className="font-display text-xl font-semibold tracking-[-.015em] text-chalk">
+                  {tagline}
+                </p>
+              )}
+              {overview && (
+                <p className="mt-3 max-w-[66ch] text-base leading-[1.75] text-white/80">
+                  {overview}
+                </p>
+              )}
+            </div>
           )}
 
           {crew.length > 0 && (
-            <div className="mt-9 grid max-w-[680px] gap-5 border-t border-white/10 pt-7 sm:grid-cols-3">
+            <dl className="mt-9 grid gap-5 border-t border-white/10 pt-7 sm:grid-cols-3">
               {crew.map((credit) => (
                 <div key={credit.role}>
-                  <span className="mb-1 block text-xs font-semibold uppercase tracking-[.1em] text-dimmer">
+                  <dt className="mb-1 text-[13px] text-dimmer">
                     {credit.role}
-                  </span>
-                  <b className="text-sm font-semibold">{credit.name}</b>
+                  </dt>
+                  <dd className="text-sm font-semibold">{credit.name}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
           )}
         </Reveal>
       </div>

@@ -1,33 +1,52 @@
-const RADIUS = 27;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+import cn from 'classnames';
+
+const SIZES = {
+  md: { box: 64, radius: 27, stroke: 5, text: 'text-[19px]' },
+  sm: { box: 44, radius: 18, stroke: 4, text: 'text-[14px]' },
+} as const;
+
+type ScoreRingProps = {
+  score: number;
+  /** `sm` sits inline next to text, for example in a masthead meta row. */
+  size?: keyof typeof SIZES;
+};
 
 /** TMDB's average vote drawn as a dial, 0–100. */
-export function ScoreRing({ score }: { score: number }) {
+export function ScoreRing({ score, size = 'md' }: ScoreRingProps) {
+  const { box, radius, stroke, text } = SIZES[size];
+  const circumference = 2 * Math.PI * radius;
+  const centre = box / 2;
+
   return (
-    <div className="relative h-16 w-16 flex-none">
-      <svg width="64" height="64" aria-hidden className="-rotate-90">
+    <div className="relative flex-none" style={{ width: box, height: box }}>
+      <svg width={box} height={box} aria-hidden className="-rotate-90">
         <circle
-          cx="32"
-          cy="32"
-          r={RADIUS}
+          cx={centre}
+          cy={centre}
+          r={radius}
           fill="none"
           stroke="rgba(255,255,255,.12)"
-          strokeWidth="5"
+          strokeWidth={stroke}
         />
         <circle
-          cx="32"
-          cy="32"
-          r={RADIUS}
+          cx={centre}
+          cy={centre}
+          r={radius}
           fill="none"
           stroke="#FF4D6D"
-          strokeWidth="5"
+          strokeWidth={stroke}
           strokeLinecap="round"
-          strokeDasharray={CIRCUMFERENCE}
-          strokeDashoffset={CIRCUMFERENCE * (1 - score / 100)}
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - score / 100)}
           className="transition-[stroke-dashoffset] duration-700 ease-silk"
         />
       </svg>
-      <span className="absolute inset-0 grid place-items-center font-display text-[19px] font-bold">
+      <span
+        className={cn(
+          'absolute inset-0 grid place-items-center font-display font-bold tabular-nums',
+          text,
+        )}
+      >
         {score}
       </span>
     </div>

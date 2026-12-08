@@ -18,9 +18,10 @@ type WatchSummaryProps = {
 };
 
 /**
- * The short answer to "where can I watch this", in the masthead. It shows the
- * first way to watch (stream before rent and buy) and its first services. It
- * uses the same region as the full panel and follows a change there.
+ * The short answer to "where can I watch this", in the masthead panel. It
+ * shows the first way to watch (stream before rent and buy) and its first
+ * services. It uses the same region as the full panel and follows a change
+ * there. The panel around it belongs to the masthead.
  */
 export function WatchSummary({ watch, panelHref }: WatchSummaryProps) {
   const region = useWatchRegion(watch);
@@ -34,7 +35,7 @@ export function WatchSummary({ watch, panelHref }: WatchSummaryProps) {
   const providers = offers[kind];
 
   return (
-    <div className="mt-6 w-fit max-w-full rounded-card border border-white/[.14] bg-white/[.07] px-5 py-4">
+    <div>
       <p className="text-[13px] text-dim">
         <b className="font-semibold text-chalk">{OFFER_LABELS[kind]}</b>
         {` in ${regionInSentence(region)}`}
