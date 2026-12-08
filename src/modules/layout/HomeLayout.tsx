@@ -11,8 +11,8 @@ type HomeLayoutProps = {
 
 export function HomeLayout({ children, hideFooter = false }: HomeLayoutProps) {
   return (
-    /* The page fades up from its own background colour, so arriving from the
-       splash — which dissolves into that same ink — has no seam in it. */
+    /* The page fades up from its own background colour, so it has no seam
+       against the ink behind it. */
     <div className="animate-fade-in relative flex min-h-screen w-full flex-col overflow-x-clip bg-ink text-chalk">
       <Head>
         <title key="title">The Moviest — browse films and TV shows</title>

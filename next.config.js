@@ -14,6 +14,9 @@ const nextConfig = {
       { source: '/watchlists/:id', destination: '/moods', permanent: true },
       { source: '/reviews', destination: '/discover', permanent: true },
       { source: '/reviews/:id', destination: '/discover', permanent: true },
+      // No splash: a visit to the root goes straight to the home page.
+      // Temporary, so the root can get its own page again later.
+      { source: '/', destination: '/home', permanent: false },
     ];
   },
   experimental: {
