@@ -150,4 +150,9 @@ Do:
 - Do keep content visible when motion is off.
 - Do theme the browser parts: coral text selection at 35%, the Soft Coral focus ring, thin white scrollbars that turn Soft Coral on hover.
 - Do show data as real tables and lists, with tabular numbers.
+Hierarchy (three tiers, ranked by user journey):
+- Tier 1, the answer: one item for each page, above the fold on a phone. Display type, and the only coral button on the screen. Examples: where to watch, the best and worst episode, the mood picker on the home page.
+- Tier 2, the main support: a headline (`SectionHeader`) and a card at the 72px section gap. Examples: trending, cast, more like this, the app pitch.
+- Tier 3, the long tail: a `title`-size heading with no eyebrow, `dim` text, a 40px gap, and folded content where it fits. Examples: film details, FAQ, birthdays, regional lists, top rated.
+- The app prompt is coral only where no answer competes with it. On answer pages it is the ghost button.
 Full: .impeccable/design-full.md (read a section when you need its detail)
