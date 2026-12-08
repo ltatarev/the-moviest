@@ -18,7 +18,15 @@ import { getImageSrc } from '@lib/tmdb';
 import { EpisodeHeatmap } from '@modules/detail';
 import { HomeLayout } from '@modules/layout';
 import { Navbar } from '@modules/navbar';
-import { Breadcrumb, JsonLd, Reveal, SectionHeader, Seo } from '@modules/ui';
+import {
+  Breadcrumb,
+  JsonLd,
+  Reveal,
+  SectionHeader,
+  Seo,
+  TrackInAppButton,
+} from '@modules/ui';
+import { ArrowRight } from '@modules/ui/Icons';
 import Link from 'next/link';
 
 type EpisodesProps = {
@@ -72,6 +80,44 @@ function EpisodeList({ episodes }: { episodes: Array<RankedEpisode> }) {
   );
 }
 
+type Stat = {
+  label: string;
+  value: string;
+  detail: string;
+  /** Coral marks the best values only (DESIGN.md). */
+  best?: boolean;
+};
+
+/** The answer as numbers: best episode, worst episode, best season. */
+function StatRow({ stats }: { stats: Array<Stat> }) {
+  return (
+    <dl className="mt-8 grid grid-cols-3 gap-2 sm:gap-3">
+      {stats.map((stat) => (
+        <div
+          key={stat.label}
+          className="min-w-0 rounded-card border border-white/10 bg-white/[.05] px-3 py-3 sm:px-5 sm:py-4"
+        >
+          <dt className="text-[12px] text-dim sm:text-[13px]">{stat.label}</dt>
+          <dd className="mt-1">
+            <span
+              className={`block font-display text-[26px] font-bold sm:text-[34px] leading-none tracking-[-.03em] tabular-nums ${stat.best ? 'text-accent-soft' : 'text-chalk'}`}
+            >
+              {stat.value}
+            </span>
+            <span className="mt-2 line-clamp-2 text-[12px] font-semibold sm:text-[14px]">
+              {stat.detail}
+            </span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function episodeName(episode: RankedEpisode): string {
+  return episode.name || `Episode ${episode.episode}`;
+}
+
 export default function Episodes({
   data,
   summary,
@@ -82,6 +128,32 @@ export default function Episodes({
   const span = years(data);
   const best = summary.top[0] ?? null;
   const worst = summary.bottom[0] ?? null;
+  const stats: Array<Stat> = [];
+
+  if (best) {
+    stats.push({
+      label: 'Best episode',
+      value: formatVote(best.vote),
+      detail: `${episodeCode(best)} · ${episodeName(best)}`,
+      best: true,
+    });
+  }
+
+  if (worst) {
+    stats.push({
+      label: 'Worst episode',
+      value: formatVote(worst.vote),
+      detail: `${episodeCode(worst)} · ${episodeName(worst)}`,
+    });
+  }
+
+  if (summary.bestSeason?.average != null) {
+    stats.push({
+      label: 'Best season',
+      value: formatVote(summary.bestSeason.average),
+      detail: `Season ${summary.bestSeason.number} average`,
+    });
+  }
 
   return (
     <HomeLayout>
@@ -128,54 +200,52 @@ export default function Episodes({
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {stats.length > 0 && <StatRow stats={stats} />}
       </Reveal>
 
-      {summary.episodes > 0 && (
-        <section className="mt-12">
-          <Reveal>
-            <SectionHeader eyebrow="Every episode" title="Heatmap by season" />
-          </Reveal>
-          <Reveal delay={80}>
-            <EpisodeHeatmap
-              title={title}
-              seasons={data.seasons}
-              best={best}
-              worst={worst}
-            />
-          </Reveal>
-        </section>
-      )}
-
-      {summary.top.length > 0 && (
-        <section className="mt-[72px] grid gap-12 lg:grid-cols-2">
-          <div>
+      {/* Phones get the ranked lists first: the heatmap needs a wide screen. */}
+      <div className="mt-12 flex flex-col gap-[72px]">
+        {summary.episodes > 0 && (
+          <section className="order-2 lg:order-1">
             <Reveal>
-              <SectionHeader
-                eyebrow="Top rated"
-                title={`Best ${title} episodes`}
+              <SectionHeader title="Heatmap by season" />
+            </Reveal>
+            <Reveal delay={80}>
+              <EpisodeHeatmap
+                title={title}
+                seasons={data.seasons}
+                best={best}
+                worst={worst}
               />
             </Reveal>
-            <EpisodeList episodes={summary.top} />
-          </div>
+          </section>
+        )}
 
-          {summary.bottom.length > 0 && (
+        {summary.top.length > 0 && (
+          <section className="order-1 grid gap-12 lg:order-2 lg:grid-cols-2">
             <div>
               <Reveal>
-                <SectionHeader
-                  eyebrow="Lowest rated"
-                  title={`Worst ${title} episodes`}
-                />
+                <SectionHeader title={`Best ${title} episodes`} />
               </Reveal>
-              <EpisodeList episodes={summary.bottom} />
+              <EpisodeList episodes={summary.top} />
             </div>
-          )}
-        </section>
-      )}
+
+            {summary.bottom.length > 0 && (
+              <div>
+                <Reveal>
+                  <SectionHeader title={`Worst ${title} episodes`} />
+                </Reveal>
+                <EpisodeList episodes={summary.bottom} />
+              </div>
+            )}
+          </section>
+        )}
+      </div>
 
       {summary.bestSeason && (
         <section className="mt-[72px]">
           <Reveal>
-            <SectionHeader eyebrow="Season by season" title="Season averages" />
+            <SectionHeader title="Season averages" />
           </Reveal>
           <div className="overflow-x-auto rounded-card border border-white/10 bg-white/[.03]">
             <table className="w-full text-left text-sm">
@@ -223,33 +293,51 @@ export default function Episodes({
       )}
 
       {faq.length > 0 && (
-        <section className="mt-[72px] max-w-[760px]">
+        <section className="mt-10 max-w-[760px]">
           <Reveal>
-            <SectionHeader eyebrow="Quick answers" title="Questions" />
+            <SectionHeader tier="tail" title="Questions" />
           </Reveal>
-          <dl className="space-y-6">
+          {/* Folded, but still in the page for crawlers and screen readers. */}
+          <div className="divide-y divide-white/[.08] rounded-card border border-white/10 bg-white/[.03]">
             {faq.map((item) => (
-              <div key={item.question}>
-                <dt className="font-display text-lg font-semibold">
+              <details key={item.question} className="group px-5 py-4">
+                <summary className="cursor-pointer list-none text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
+                  <span className="mr-2 inline-block text-dimmer transition-transform duration-200 ease-silk group-open:rotate-90">
+                    ›
+                  </span>
                   {item.question}
-                </dt>
-                <dd className="mt-1.5 text-[15px] leading-relaxed text-white/80">
+                </summary>
+                <p className="mt-2 text-[14px] leading-relaxed text-dim">
                   {item.answer}
-                </dd>
-              </div>
+                </p>
+              </details>
             ))}
-          </dl>
+          </div>
         </section>
       )}
 
-      <p className="mt-12 text-[13px] text-dim">
+      <section className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-white/10 pt-8">
+        <Link
+          href={`/tv/${showId}#where-to-watch`}
+          className="group inline-flex items-center gap-1.5 text-sm font-semibold text-accent-soft transition-colors duration-200 ease-silk hover:text-chalk"
+        >
+          {`Where to watch ${title}`}
+          <ArrowRight
+            width={15}
+            height={15}
+            className="transition-transform duration-300 ease-silk group-hover:translate-x-1"
+          />
+        </Link>
         <Link
           href={`/tv/${showId}`}
-          className="text-accent-soft transition-colors duration-200 ease-silk hover:text-chalk"
+          className="text-sm text-dim transition-colors duration-200 ease-silk hover:text-chalk"
         >
-          {`About ${title}: cast, crew and show details`}
+          Cast, crew and show details
         </Link>
-      </p>
+        <span className="sm:ml-auto">
+          <TrackInAppButton title={title} />
+        </span>
+      </section>
     </HomeLayout>
   );
 }
