@@ -6,10 +6,11 @@ type SearchStatusProps = {
   /** The text for an empty query. Leave it out to show nothing. */
   hint?: string;
   onPick?: () => void;
+  wide?: boolean;
 };
 
 /** What a search shows: a hint, progress, an error, or the results. */
-export function SearchStatus({ state, hint, onPick }: SearchStatusProps) {
+export function SearchStatus({ state, hint, onPick, wide }: SearchStatusProps) {
   const message = (text: string) => (
     <p className="px-1 py-3 text-[14px] text-dim">{text}</p>
   );
@@ -22,7 +23,7 @@ export function SearchStatus({ state, hint, onPick }: SearchStatusProps) {
         message('Search is not available now. Try again in a moment.')}
       {state.kind === 'done' &&
         (state.results.length > 0 ? (
-          <SearchResults results={state.results} onPick={onPick} />
+          <SearchResults results={state.results} onPick={onPick} wide={wide} />
         ) : (
           message(`No films or shows match “${state.query}”.`)
         ))}

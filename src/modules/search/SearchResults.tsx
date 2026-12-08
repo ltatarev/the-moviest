@@ -2,28 +2,35 @@ import type { SearchResult } from '@lib/studio/types';
 import { getImageSrc } from '@lib/tmdb';
 import { PosterImage } from '@modules/ui/PosterImage';
 import { ArrowRight } from '@modules/ui/Icons';
+import cn from 'classnames';
 import Link from 'next/link';
 
 type SearchResultsProps = {
   results: Array<SearchResult>;
   /** Closes the dialog when a link is chosen. */
   onPick?: () => void;
+  /** Two columns from desktop width, for a full-width page. */
+  wide?: boolean;
 };
 
 /**
  * Films and shows that match a search. A show also links straight to its
  * episode ratings, the most common reason to look a show up.
  */
-export function SearchResults({ results, onPick }: SearchResultsProps) {
+export function SearchResults({
+  results,
+  onPick,
+  wide = false,
+}: SearchResultsProps) {
   return (
-    <ul className="divide-y divide-white/[.08]">
+    <ul className={cn(wide && 'lg:grid lg:grid-cols-2 lg:gap-x-12')}>
       {results.map((result) => {
         const href = `/${result.media}/${result.id}`;
 
         return (
           <li
             key={`${result.media}-${result.id}`}
-            className="flex items-center gap-4 py-3"
+            className="flex items-center gap-4 border-b border-white/[.08] py-3"
           >
             <Link
               href={href}
