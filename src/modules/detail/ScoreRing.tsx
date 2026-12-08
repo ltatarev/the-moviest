@@ -1,4 +1,5 @@
 import cn from 'classnames';
+import type { CSSProperties } from 'react';
 
 const SIZES = {
   md: { box: 64, radius: 27, stroke: 5, text: 'text-[19px]' },
@@ -38,7 +39,8 @@ export function ScoreRing({ score, size = 'md' }: ScoreRingProps) {
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - score / 100)}
-          className="transition-[stroke-dashoffset] duration-700 ease-silk"
+          style={{ '--score-empty': circumference } as CSSProperties}
+          className="score-arc"
         />
       </svg>
       <span
