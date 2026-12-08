@@ -69,3 +69,19 @@ export function Star(props: IconProps) {
     </svg>
   );
 }
+
+export function Search(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="m20 20-4.2-4.2M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z" />
+    </svg>
+  );
+}
+
+export function Close(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}

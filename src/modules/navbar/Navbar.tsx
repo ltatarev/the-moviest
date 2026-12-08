@@ -2,6 +2,7 @@ import cn from 'classnames';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { SearchDialog } from '@modules/search';
 import { NavLink } from './NavLink';
 
 const ROUTES = [
@@ -57,11 +58,14 @@ export function Navbar() {
       </Link>
 
       {/* Two links fit on a phone, so they stay in view: no menu to open. */}
-      <nav className="flex items-center gap-0.5 rounded-full border border-white/10 bg-white/[.05] p-1 backdrop-blur-md">
-        {ROUTES.map((item) => (
-          <NavLink key={item.route} {...item} />
-        ))}
-      </nav>
+      <div className="flex items-center gap-2 sm:gap-3">
+        <nav className="flex items-center gap-0.5 rounded-full border border-white/10 bg-white/[.05] p-1 backdrop-blur-md">
+          {ROUTES.map((item) => (
+            <NavLink key={item.route} {...item} />
+          ))}
+        </nav>
+        <SearchDialog />
+      </div>
     </header>
   );
 }
