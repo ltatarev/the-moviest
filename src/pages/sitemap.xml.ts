@@ -2,12 +2,13 @@ import type { GetServerSidePropsContext } from 'next';
 import { moodsInSeason } from '@lib/moods';
 import { absoluteUrl } from '@lib/seo';
 import { fetchResults, getListEndpoint, getTrendingEndpoint } from '@lib/tmdb';
+import { TONIGHT_PRESETS, toTonightPresetPath } from '@lib/tonightPresets';
 
 /** The sitemap changes slowly, so the CDN keeps it for 1 hour. */
 const SITEMAP_CACHE =
   'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400';
 
-const STATIC_PATHS = ['/home', '/discover', '/moods'];
+const STATIC_PATHS = ['/home', '/discover', '/moods', '/tonight'];
 
 type Entry = { path: string; lastModified?: string };
 
@@ -65,8 +66,13 @@ export async function getServerSideProps({ res }: GetServerSidePropsContext) {
     path: `/moods/${mood.slug}`,
   }));
 
+  const presets = TONIGHT_PRESETS.map((preset) => ({
+    path: toTonightPresetPath(preset),
+  }));
+
   const entries = [
     ...STATIC_PATHS.map((path) => ({ path })),
+    ...presets,
     ...moods,
     ...titles,
   ];

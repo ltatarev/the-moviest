@@ -85,3 +85,11 @@ export function Close(props: IconProps) {
     </svg>
   );
 }
+
+export function Shuffle(props: IconProps) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M16 4h4v4M4 20 20 4M20 16v4h-4M15 15l5 5M4 4l5 5" />
+    </svg>
+  );
+}

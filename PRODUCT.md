@@ -33,8 +33,9 @@ The site uses the same moods as the Moviest app, so a visitor can start from how
 
 ## Capabilities and Constraints
 
-- Public routes: home (`/home`, browse what is on now: trending, popular, in cinemas, streaming, birthdays, top rated), Discover (`/discover`, find something: title search and moods; `?q=` results are not indexed), Moods (`/moods`, `/moods/[slug]`), film pages (`/movie/[id]`), show pages (`/tv/[id]`), episode ratings (`/tv/[id]/episodes`). The root `/` redirects to `/home`, and `/search` redirects to `/discover`.
+- Public routes: home (`/home`, browse what is on now: trending, popular, in cinemas, streaming, birthdays, top rated), Discover (`/discover`, find something: title search and moods; `?q=` results are not indexed), Moods (`/moods`, `/moods/[slug]`), Tonight (`/tonight`, one pick for tonight and its runners-up from filters; `/tonight/[preset]`, fixed pages for common searches; only `/tonight` with no filters and the presets are indexed), film pages (`/movie/[id]`), show pages (`/tv/[id]`), episode ratings (`/tv/[id]/episodes`). The root `/` redirects to `/home`, and `/search` redirects to `/discover`.
 - Data comes from TMDB. Where-to-watch data comes through TMDB.
+- Tonight is the catalog-only form of the app's Tonight's pick. It picks from the TMDB catalog by the filters in the URL and stores nothing. The app's Tonight's pick chooses from the user's own watchlist and is part of Moviest Plus.
 - No accounts, no sign-in, no personal data on the public site. Personal app features (watchlists, Up next, recommendations) appear only as App Store prompts.
 - "Track in Moviest" links go to the App Store, not to a bare `moviest://` link.
 - The private `/studio` tool is out of scope for this file.
