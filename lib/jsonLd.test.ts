@@ -6,8 +6,12 @@ import {
   getEpisodesJsonLd,
   getSiteJsonLd,
   getTitleJsonLd,
+  getTonightJsonLd,
   toIsoDuration,
 } from './jsonLd';
+import { DEFAULT_TONIGHT_FILTERS } from './tonight';
+import { getTonightFaq } from './tonightFaq';
+import type { TonightPick } from './tonightTypes';
 import type { TitleDetailType } from './types';
 
 const film: TitleDetailType = {
@@ -170,5 +174,69 @@ describe('getSiteJsonLd', () => {
 
     expect(app?.['@id']).toBe('https://ltatarev.github.io/moviest/#app');
     expect(graph[0].about).toEqual({ '@id': app?.['@id'] });
+  });
+});
+
+describe('getTonightJsonLd', () => {
+  const picks: Array<TonightPick> = [
+    {
+      id: 1396,
+      type: 'tv',
+      title: 'Breaking Bad',
+      year: '2008',
+      overview: '',
+      posterPath: '/p.jpg',
+      backdropPath: null,
+      genres: ['Drama'],
+      score: 89,
+    },
+  ];
+
+  it('lists the picks in order and repeats the questions word for word', () => {
+    const faq = getTonightFaq(DEFAULT_TONIGHT_FILTERS, picks);
+    const data = getTonightJsonLd(
+      {
+        path: '/tonight',
+        name: 'What to watch tonight',
+        description: 'One pick for tonight.',
+      },
+      picks,
+      faq,
+    );
+    const [list, page] = data['@graph'] as Array<Record<string, unknown>>;
+
+    expect(list).toMatchObject({
+      '@type': 'ItemList',
+      url: 'https://the-moviest.vercel.app/tonight',
+      name: 'What to watch tonight',
+      numberOfItems: 1,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          url: 'https://the-moviest.vercel.app/tv/1396',
+          name: 'Breaking Bad',
+        },
+      ],
+    });
+    expect(page).toEqual({
+      '@type': 'FAQPage',
+      '@id': 'https://the-moviest.vercel.app/tonight#faq',
+      mainEntity: faq.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: { '@type': 'Answer', text: item.answer },
+      })),
+    });
+  });
+
+  it('publishes no empty list when nothing fits', () => {
+    const data = getTonightJsonLd(
+      { path: '/tonight', name: 'What to watch tonight', description: '' },
+      [],
+      [],
+    );
+
+    expect(data['@graph']).toEqual([]);
   });
 });

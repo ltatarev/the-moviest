@@ -3,6 +3,7 @@ import { absoluteUrl } from './seo';
 import { APP_PAGE, APP_STORE_URL, SITE_NAME, SITE_URL } from './site';
 import { getImageSrc } from './tmdb';
 import { getTitle } from './format';
+import type { TonightPick } from './tonightTypes';
 import type { ContentType, MovieType, TitleDetailType } from './types';
 
 /**
@@ -169,6 +170,19 @@ export function getSiteJsonLd(): JsonLdObject {
   };
 }
 
+/** The questions a page shows, as a FAQPage node of a graph. */
+function getFaqPage(id: string, faq: Array<Faq>): JsonLdObject {
+  return {
+    '@type': 'FAQPage',
+    '@id': id,
+    mainEntity: faq.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: { '@type': 'Answer', text: item.answer },
+    })),
+  };
+}
+
 /**
  * The episode ratings page: the best episodes as an ordered list, and the
  * questions that the page answers. The series links to the detail page by @id.
@@ -210,15 +224,43 @@ export function getEpisodesJsonLd(
   }
 
   if (faq.length > 0) {
+    graph.push(getFaqPage(`${page}#faq`, faq));
+  }
+
+  return { '@context': CONTEXT, '@graph': graph };
+}
+
+/**
+ * A `/tonight` page: the pick and its runners-up in the drawn order, and the
+ * questions that the page shows, word for word.
+ */
+export function getTonightJsonLd(
+  page: { path: string; name: string; description: string },
+  picks: Array<TonightPick>,
+  faq: Array<Faq>,
+): JsonLdObject {
+  const url = absoluteUrl(page.path);
+  const graph: Array<JsonLdObject> = [];
+
+  if (picks.length > 0) {
     graph.push({
-      '@type': 'FAQPage',
-      '@id': `${page}#faq`,
-      mainEntity: faq.map((item) => ({
-        '@type': 'Question',
-        name: item.question,
-        acceptedAnswer: { '@type': 'Answer', text: item.answer },
+      '@type': 'ItemList',
+      '@id': `${url}#picks`,
+      url,
+      name: page.name,
+      description: page.description,
+      numberOfItems: picks.length,
+      itemListElement: picks.map((pick, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        url: absoluteUrl(`/${pick.type}/${pick.id}`),
+        name: pick.title,
       })),
     });
+  }
+
+  if (faq.length > 0) {
+    graph.push(getFaqPage(`${url}#faq`, faq));
   }
 
   return { '@context': CONTEXT, '@graph': graph };
