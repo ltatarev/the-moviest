@@ -48,7 +48,9 @@ export function pickServices(providers: Array<RawProvider>): Array<Service> {
   });
 }
 
-async function fetchServices(region: WatchRegion): Promise<Array<Service>> {
+export async function fetchServices(
+  region: WatchRegion,
+): Promise<Array<Service>> {
   const response = await fetch(
     `${API_BASE_URL}/watch/providers/tv?api_key=${getEnvString('TMDB_KEY')}&watch_region=${region}`,
   );

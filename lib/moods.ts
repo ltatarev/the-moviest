@@ -97,6 +97,12 @@ export type MoodRequest = {
   minVoteAverage?: number;
   minRuntimeMinutes?: number;
   maxRuntimeMinutes?: number;
+  /**
+   * Services the title streams on (OR). TMDB ignores the filter without a
+   * region, so both are sent or neither.
+   */
+  watchProviderIds?: ReadonlyArray<number>;
+  watchRegion?: string;
 };
 
 export type MoodSource =
@@ -532,6 +538,9 @@ export function toDiscoverParams(
   page = 1,
 ): URLSearchParams {
   const isTv = request.mediaType === 'tv';
+  const providers = request.watchRegion
+    ? join(request.watchProviderIds, '|')
+    : undefined;
   const entries: Array<[string, string | number | undefined]> = [
     ['include_adult', 'false'],
     ['language', 'en-US'],
@@ -553,6 +562,10 @@ export function toDiscoverParams(
     ['with_runtime.gte', request.minRuntimeMinutes],
     ['with_runtime.lte', request.maxRuntimeMinutes],
     ['without_genres', join(request.withoutGenreIds, ',')],
+    ['watch_region', providers && request.watchRegion],
+    // Rent and buy are offers too, but a subscription does not cover them.
+    ['with_watch_monetization_types', providers && 'flatrate'],
+    ['with_watch_providers', providers],
   ];
   const params = new URLSearchParams();
 
