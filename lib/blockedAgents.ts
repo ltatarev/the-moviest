@@ -1,7 +1,7 @@
 /**
  * User agents of AI training crawlers and SEO crawlers.
  * The proxy returns 403 to a request whose User-Agent contains one of these names.
- * public/robots.txt lists the crawlers that obey robots.txt.
+ * robots.txt (`lib/robots.ts`) asks the same crawlers to stay away.
  *
  * AI search crawlers and user-triggered fetchers are not on this list. They let
  * AI answers cite and link to the site: OAI-SearchBot, ChatGPT-User,
