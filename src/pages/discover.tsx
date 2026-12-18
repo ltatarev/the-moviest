@@ -7,6 +7,7 @@ import { normalizeQuery } from '@lib/search';
 import { searchTitles } from '@lib/studio/tmdb';
 import type { SearchResult } from '@lib/studio/types';
 import { fetchResults, getImageSrc, getListEndpoint } from '@lib/tmdb';
+import { TonightCard } from '@modules/discover';
 import { HomeLayout } from '@modules/layout';
 import { MoodCard } from '@modules/moods';
 import { Navbar } from '@modules/navbar';
@@ -159,6 +160,9 @@ export default function Discover({
                   </Reveal>
                 ))}
               </div>
+              <Reveal className="mt-5 max-w-[560px]">
+                <TonightCard />
+              </Reveal>
             </section>
           )}
 

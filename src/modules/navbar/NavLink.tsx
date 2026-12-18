@@ -5,6 +5,7 @@ import cn from 'classnames';
 type NavLinkProps = {
   title: string;
   route: string;
+  className?: string;
 };
 
 type Route = {
@@ -19,7 +20,7 @@ function isRouteActive(link: string, router: Route) {
   return router.route.match(link);
 }
 
-export function NavLink({ title, route }: NavLinkProps) {
+export function NavLink({ title, route, className }: NavLinkProps) {
   const router = useRouter();
   const isActive = isRouteActive(route, router);
 
@@ -30,6 +31,7 @@ export function NavLink({ title, route }: NavLinkProps) {
     isActive
       ? 'bg-white/[.13] font-semibold text-chalk'
       : 'text-dim hover:bg-white/[.06]',
+    className,
   );
 
   return (

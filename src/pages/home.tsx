@@ -11,6 +11,7 @@ import {
   AppCard,
   PopularSection,
   RegionalSections,
+  TonightCard,
   TrendingBoard,
 } from '@modules/discover';
 import { HomeLayout } from '@modules/layout';
@@ -76,6 +77,9 @@ export default function Home({
               </Reveal>
               <Reveal delay={60}>
                 <MoodPills moods={moods} />
+              </Reveal>
+              <Reveal delay={120} className="mt-6 max-w-[560px]">
+                <TonightCard />
               </Reveal>
             </section>
           )}

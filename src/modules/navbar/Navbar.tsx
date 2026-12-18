@@ -6,9 +6,14 @@ import { useEffect, useState } from 'react';
 import { SearchDialog } from '@modules/search';
 import { NavLink } from './NavLink';
 
+/**
+ * `wide` links show from tablet width up. At 320px the logo, two links and
+ * the search button fill the row, so a third link waits for more room.
+ */
 const ROUTES = [
   { title: 'Discover', route: '/discover' },
   { title: 'Moods', route: '/moods' },
+  { title: 'Tonight', route: '/tonight', wide: true },
 ];
 
 export function Navbar() {
@@ -61,11 +66,16 @@ export function Navbar() {
         />
       </Link>
 
-      {/* Two links fit on a phone, so they stay in view: no menu to open. */}
+      {/* Two links fit on a phone, so they stay in view: no menu to open.
+          Tonight joins them from tablet width up. */}
       <div className="flex items-center gap-2 sm:gap-3">
         <nav className="flex items-center gap-0.5 rounded-full border border-white/10 bg-white/[.05] p-1 backdrop-blur-md">
-          {ROUTES.map((item) => (
-            <NavLink key={item.route} {...item} />
+          {ROUTES.map(({ wide, ...item }) => (
+            <NavLink
+              key={item.route}
+              {...item}
+              className={wide ? 'hidden sm:inline' : undefined}
+            />
           ))}
         </nav>
         {!isDiscover && <SearchDialog />}
