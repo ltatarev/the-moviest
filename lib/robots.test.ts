@@ -15,7 +15,7 @@ describe('buildRobotsTxt', () => {
 
   it('allows the site to everyone else, except the studio and the API', () => {
     expect(text).toContain(
-      'User-agent: *\nAllow: /\nDisallow: /studio\nDisallow: /api/\n',
+      'User-agent: *\nAllow: /\nDisallow: /studio\nDisallow: /api/\nDisallow: /tonight?\n',
     );
   });
 

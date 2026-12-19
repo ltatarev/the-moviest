@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isBlockedAgent } from './blockedAgents';
+import { isBlockedAgent, isCrawler } from './blockedAgents';
 
 describe('isBlockedAgent', () => {
   it('matches AI training and SEO user agents without case sensitivity', () => {
@@ -57,5 +57,25 @@ describe('isBlockedAgent', () => {
     ).toBe(false);
     expect(isBlockedAgent(null)).toBe(false);
     expect(isBlockedAgent('')).toBe(false);
+  });
+});
+
+describe('isCrawler', () => {
+  it.each([
+    'Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)',
+    'Mozilla/5.0 AppleWebKit/537.36 (compatible; Claude-SearchBot/1.0)',
+    'Mozilla/5.0 (compatible; ExaSearchBot/1.0; +https://crawler.exa.ai/)',
+    'Mozilla/5.0 Chrome/159.0.0.0 Safari/537.36 (compatible; meta-webindexer/1.1)',
+  ])('matches %s', (agent) => {
+    expect(isCrawler(agent)).toBe(true);
+  });
+
+  it('does not match a browser or a missing user agent', () => {
+    expect(
+      isCrawler(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1',
+      ),
+    ).toBe(false);
+    expect(isCrawler(null)).toBe(false);
   });
 });

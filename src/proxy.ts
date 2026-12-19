@@ -5,11 +5,12 @@ import {
   verifySession,
 } from '@lib/studio/session';
 
-import { isBlockedAgent } from '@lib/blockedAgents';
+import { isBlockedAgent, isCrawler } from '@lib/blockedAgents';
 
 /**
  * 1. Block AI training crawlers and SEO crawlers on all pages (403).
- * 2. Gate the private `/studio` section behind a session.
+ * 2. Send crawlers from a filtered `/tonight` to the plain page.
+ * 3. Gate the private `/studio` section behind a session.
  * The matcher skips static build files, so they do not pass through here.
  */
 
@@ -40,6 +41,20 @@ export function proxy(request: NextRequest) {
       status: 403,
       headers: { 'Content-Type': 'text/plain' },
     });
+  }
+
+  // Each set of /tonight filters is a new URL that the CDN has not cached, so
+  // a crawler that follows the filter links renders every one. Send it to the
+  // cached page. Visitors keep the filters.
+  if (
+    pathname === '/tonight' &&
+    search &&
+    isCrawler(request.headers.get('user-agent'))
+  ) {
+    const tonightUrl = request.nextUrl.clone();
+    tonightUrl.search = '';
+
+    return NextResponse.redirect(tonightUrl);
   }
 
   if (!isStudioPath(pathname)) {
@@ -82,6 +97,38 @@ export function proxy(request: NextRequest) {
   return withNoIndex(NextResponse.redirect(loginUrl));
 }
 
+/**
+ * Each run of the proxy counts as a function invocation, so it runs only where
+ * it has work to do: the studio, crawlers on a filtered `/tonight`, and the
+ * blocked crawlers. Visitors on public pages do not pass through it.
+ * Next reads this object at build time, so the values must be literals.
+ * `proxy.test.ts` checks that the agents here match `BLOCKED_AGENTS`.
+ */
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon).*)'],
+  matcher: [
+    '/studio/:path*',
+    '/api/studio/:path*',
+    {
+      source: '/tonight',
+      has: [
+        {
+          type: 'header',
+          key: 'user-agent',
+          value:
+            '.*([Bb]ot|[Cc]rawl|[Ss]pider|[Ss]lurp|[Ii]ndexer|external(hit|agent)).*',
+        },
+      ],
+    },
+    {
+      source: '/((?!_next/static|_next/image|favicon).*)',
+      has: [
+        {
+          type: 'header',
+          key: 'user-agent',
+          value:
+            '.*(GPTBot|ClaudeBot|anthropic-ai|Google-Extended|Applebot-Extended|CCBot|Bytespider|meta-externalagent|Amazonbot|cohere-ai|SemrushBot|SiteAuditBot|SplitSignalBot|AhrefsBot|AhrefsSiteAudit|MJ12bot|DotBot|DataForSeoBot|BLEXBot).*',
+        },
+      ],
+    },
+  ],
 };

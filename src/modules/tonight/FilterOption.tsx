@@ -29,6 +29,7 @@ export function FilterOption({
     <Link
       href={href}
       scroll={false}
+      rel={href.includes('?') ? 'nofollow' : undefined}
       aria-current={selected ? 'true' : undefined}
       className={cn(
         'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-all duration-200 ease-silk',

@@ -19,6 +19,8 @@ export function buildRobotsTxt(siteUrl: string = SITE_URL): string {
     'Allow: /',
     'Disallow: /studio',
     'Disallow: /api/',
+    // Each set of filters is its own URL: hundreds of thousands of pages.
+    'Disallow: /tonight?',
     '',
     `Sitemap: ${siteUrl}/sitemap.xml`,
     '',

@@ -1,5 +1,5 @@
 import type { ServerResponse } from 'node:http';
-import { setPublicPageCache } from '@lib/cache';
+import { setPublicPageCache, setTitlePageCache } from '@lib/cache';
 import { toTitleDetail } from '@lib/detail';
 import { getTitleJsonLd } from '@lib/jsonLd';
 import { getTitleDescription } from '@lib/seo';
@@ -40,15 +40,23 @@ type ServerProps = {
 };
 
 export async function getServerSideProps({ query, res }: ServerProps) {
-  setPublicPageCache(res);
   const response = await fetch(getDetailEndpoint('tv', query.id), {
     method: 'GET',
     headers: { 'Content-Type': 'application/json' },
   });
 
   if (!response.ok) {
+    // Only a real 404 is kept. A TMDB outage must not hide a page for a day.
+    if (response.status !== 404) {
+      throw new Error(`TMDB request failed: ${response.status}`);
+    }
+
+    setPublicPageCache(res);
+
     return { notFound: true };
   }
+
+  setTitlePageCache(res);
 
   const show = (await response.json()) as TitleResponseType;
 

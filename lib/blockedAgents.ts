@@ -40,6 +40,13 @@ const BLOCKED_AGENT_PATTERN = new RegExp(
   'i',
 );
 
+/** Any client that names itself a crawler, also the ones the site allows. */
+const CRAWLER_PATTERN = /bot|crawl|spider|slurp|indexer|external(?:hit|agent)/i;
+
+export function isCrawler(userAgent: string | null | undefined): boolean {
+  return !!userAgent && CRAWLER_PATTERN.test(userAgent);
+}
+
 export function isBlockedAgent(userAgent: string | null | undefined): boolean {
   return !!userAgent && BLOCKED_AGENT_PATTERN.test(userAgent);
 }

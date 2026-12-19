@@ -130,6 +130,7 @@ export function TonightFilterPanel({
           <Link
             href={cleared}
             scroll={false}
+            rel={cleared.includes('?') ? 'nofollow' : undefined}
             className="inline-flex min-h-11 items-center text-[13px] font-semibold text-accent-soft transition-colors duration-200 ease-silk hover:text-chalk"
           >
             Clear the filters
@@ -151,6 +152,7 @@ export function TonightFilterPanel({
                 key={medium}
                 href={href}
                 scroll={false}
+                rel={href.includes('?') ? 'nofollow' : undefined}
                 aria-current={selected ? 'true' : undefined}
                 className={cn(
                   'inline-flex min-h-11 flex-1 items-center justify-center rounded-full px-6 text-sm font-medium transition-colors duration-200 ease-silk sm:flex-none',

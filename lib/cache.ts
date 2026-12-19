@@ -54,3 +54,14 @@ export function getDailyPageCache(now: Date): string {
 export function setDailyPageCache(res: ServerResponse, now: Date): void {
   res.setHeader('Cache-Control', getDailyPageCache(now));
 }
+
+/**
+ * Cache header for film and show pages. Their records change slowly and
+ * crawlers visit a lot of them, so the CDN keeps each for 1 day.
+ */
+export const TITLE_PAGE_CACHE =
+  'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800';
+
+export function setTitlePageCache(res: ServerResponse): void {
+  res.setHeader('Cache-Control', TITLE_PAGE_CACHE);
+}
